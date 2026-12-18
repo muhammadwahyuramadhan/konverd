@@ -2,21 +2,22 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f2942" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Dokumen & Foto" />
-  <title>Dokumen & Foto - Kredibel & Profesional</title>
+  <title>Dokumen &amp; Foto - Kredibel &amp; Profesional</title>
 
   <!-- Favicon & App Icon (SVG inline) -->
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="" />
   <link id="appleIconLink" rel="apple-touch-icon" href="" />
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Library PDF.js & pdf-lib -->
+  <!-- Library PDF.js, pdf-lib & JSZip -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     .tab-btn.active { background: #0f2942; color: #fff; border-color: #0f2942; }
     .drawer-item.active { background: #eff6ff; color: #0f2942; font-weight: 600; border-color: #bfdbfe; }
@@ -135,8 +136,8 @@
       </div>
     </div>
 
-    <div class="p-3.5 border-t border-slate-200 text-[11px] text-slate-500">
-      Auto-save ke Google Drive &amp; log nama ke Database.
+    <div class="p-3.5 border-t border-slate-200 text-[11px] text-slate-500 space-y-1">
+      <div>Mode <strong>Local-First</strong>: hasil tetap bisa diunduh lokal meski Database offline.</div>
     </div>
   </aside>
 
@@ -145,7 +146,7 @@
 
     <!-- Input Nama Pengguna -->
     <div id="userNameWrap" class="hidden max-w-md mx-auto mb-4 sm:mb-5">
-      <label class="block text-xs font-semibold text-slate-600 mb-1 text-center">Nama Anda (Wajib untuk log Database)</label>
+      <label class="block text-xs font-semibold text-slate-600 mb-1 text-center">Nama Anda (Opsional untuk unduh lokal / Wajib jika sinkron Database)</label>
       <input
         type="text"
         id="userNameInput"
@@ -172,7 +173,7 @@
           </h1>
 
           <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-8 max-w-md">
-            Sistem terpadu untuk pengarsipan berkas legalitas resmi, verifikasi integritas dokumen digital, serta kurasi dokumentasi foto beresolusi tinggi dengan standar keamanan korporasi.
+            Sistem terpadu local-first untuk konversi, kompresi, pemisahan, penggabungan dokumen &amp; foto langsung di browser dengan opsi sinkronisasi ke Database.
           </p>
 
           <div class="w-full max-w-sm space-y-3 mb-9">
@@ -198,80 +199,144 @@
               <svg class="w-5 h-5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
               </svg>
-              <span>Lihat Katalog Arsip</span>
+              <span>Lihat Katalog Alat</span>
             </button>
           </div>
 
           <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs font-medium text-slate-600">
             <div class="flex items-center gap-1.5">
               <span class="text-sky-600">🛡️</span>
-              <span>Enkripsi Standar Industri</span>
+              <span>Arsitektur Local-First</span>
             </div>
             <div class="flex items-center gap-1.5">
               <span class="text-amber-500">✔️</span>
-              <span>Validasi Stempel Digital</span>
+              <span>Anti-Duplikat SHA-256</span>
             </div>
             <div class="flex items-center gap-1.5">
               <span class="text-[#0f2942]">⚙️</span>
-              <span>Metadata EXIF Terjaga</span>
+              <span>Metadata Tervalidasi</span>
             </div>
           </div>
         </div>
       </section>
 
       <!-- 1. KONVERSI FOTO -->
-      <section id="panel-foto" class="panel hidden p-4 sm:p-6 space-y-4">
+      <section id="panel-foto" class="panel hidden p-4 sm:p-6 space-y-5">
         <div class="flex items-center justify-between border-b pb-3">
           <h2 class="text-base sm:text-lg font-semibold">Konversi Foto (JPG / PNG)</h2>
           <span class="text-[11px] px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">Foto</span>
         </div>
-        <input type="file" id="imgInput" accept="image/*" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+        <input type="file" id="imgInput" accept="image/*" onchange="onImageInputChange()" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Resize Panel (gaya dialog Resize) -->
+        <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 sm:p-5 border border-slate-800 space-y-4 shadow-inner">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-5">
+              <h3 class="text-base font-semibold text-white">Resize</h3>
+              <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
+                <input type="radio" name="imgResizeUnit" id="resizeUnitPx" value="pixels" checked onchange="onResizeUnitChange()" class="w-4 h-4 accent-sky-400" />
+                <span>Pixels</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
+                <input type="radio" name="imgResizeUnit" id="resizeUnitPct" value="percentage" onchange="onResizeUnitChange()" class="w-4 h-4 accent-sky-400" />
+                <span>Percentage</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="apply4kPreset()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-medium">
+                Preset 4K (3840×2160)
+              </button>
+              <button type="button" onclick="resetResizeToOriginal()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium">
+                Reset Asli
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode Pixels -->
+          <div id="resizePixelsRow" class="grid grid-cols-[1fr_auto_1fr] items-end gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-300">Width (px)</label>
+              <input type="number" id="imgWidth" placeholder="Kosong = asli" oninput="onResizeDimensionInput('w')" class="mt-1 w-full bg-slate-800 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <button
+              type="button"
+              id="btnLockRatio"
+              onclick="toggleAspectLock()"
+              title="Kunci rasio aspek"
+              aria-pressed="true"
+              class="mb-1 w-10 h-10 rounded-lg border border-sky-500/70 bg-sky-500/15 text-sky-300 flex items-center justify-center text-sm font-bold transition"
+            >
+              🔗
+            </button>
+            <div>
+              <label class="text-xs font-medium text-slate-300">Height (px)</label>
+              <input type="number" id="imgHeight" placeholder="Otomatis" oninput="onResizeDimensionInput('h')" class="mt-1 w-full bg-slate-800 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+            </div>
+          </div>
+
+          <!-- Mode Percentage -->
+          <div id="resizePctRow" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div>
+              <label class="text-xs font-medium text-slate-300">Scale: <span id="imgScalePctVal" class="text-sky-300 font-semibold">100</span>%</label>
+              <input type="range" id="imgScalePct" min="10" max="200" value="100" oninput="onResizePctInput()" class="w-full accent-sky-400 mt-1.5" />
+            </div>
+            <div class="text-xs text-slate-400 bg-slate-800/80 border border-slate-700/80 rounded-lg px-3 py-2">
+              Kunci rasio aktif otomatis saat skala persentase digeser.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <div>
+              <div class="flex items-center justify-between text-xs font-medium text-slate-300 mb-1">
+                <span>Quality: <span id="imgQualityVal">80</span>% (<span id="imgQualityLabel">High</span>)</span>
+              </div>
+              <input type="range" id="imgQuality" min="10" max="100" value="80" oninput="updateImgQualityUI(); updateResizeSummary();" class="w-full accent-sky-400" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-medium text-slate-300">File type</label>
+                <select id="imgFormat" onchange="updateResizeSummary()" class="mt-1 w-full bg-slate-800 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                  <option value="image/jpeg">JPG</option>
+                  <option value="image/png">PNG</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-medium text-slate-300">Orientasi</label>
+                <select id="imgOrientation" onchange="updateResizeSummary()" class="mt-1 w-full bg-slate-800 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                  <option value="auto">Otomatis</option>
+                  <option value="landscape">Landscape</option>
+                  <option value="portrait">Portrait</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-700/80 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="space-y-1">
+              <div class="text-slate-400">Current: <span id="resizeCurrentDims" class="text-slate-200 font-medium">-</span></div>
+              <div class="text-slate-400">New: <span id="resizeNewDims" class="text-sky-300 font-semibold">-</span></div>
+            </div>
+            <div class="text-right text-slate-400">
+              <div>Estimasi: <span id="resizeEstimateKB" class="text-amber-300 font-semibold">-</span></div>
+              <div class="text-[10px] text-slate-500">diperbarui real-time</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional, tanpa ekstensi)</label>
             <input type="text" id="imgCustomName" placeholder="Contoh: foto-produk-baru" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-600">Format Output</label>
-            <select id="imgFormat" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
-              <option value="image/jpeg">JPG</option>
-              <option value="image/png">PNG</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Orientasi</label>
-            <select id="imgOrientation" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
-              <option value="auto">Otomatis (sesuai foto)</option>
-              <option value="landscape">Landscape (lebar &gt; tinggi)</option>
-              <option value="portrait">Portrait (tinggi &gt; lebar)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="text-xs font-medium text-slate-600">Lebar (px, kosong = asli)</label>
-            <input type="number" id="imgWidth" placeholder="Contoh: 1280" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Tinggi (px, kosong = otomatis)</label>
-            <input type="number" id="imgHeight" placeholder="Otomatis" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
             <label class="text-xs font-medium text-slate-600">Target Ukuran Maksimal (KB)</label>
-            <input type="number" id="imgTargetKB" placeholder="Contoh: 200" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+            <input type="number" id="imgTargetKB" placeholder="Contoh: 200" oninput="updateResizeSummary()" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
+        <p class="text-[11px] text-slate-500">Catatan: Jika <b>Target Ukuran (KB)</b> diisi pada format <b>PNG</b>, browser akan memperkecil dimensi (resolusi) foto agar masuk target karena PNG bersifat lossless.</p>
 
-        <div>
-          <label class="text-xs font-medium text-slate-600">Kualitas Awal: <span id="imgQualityVal">90</span>%</label>
-          <input type="range" id="imgQuality" min="10" max="100" value="90" oninput="document.getElementById('imgQualityVal').textContent=this.value" class="w-full accent-blue-600" />
-          <p class="text-[11px] text-slate-400">Jika <b>Target Ukuran (KB)</b> diisi, sistem otomatis menyesuaikan kualitas (dan skala jika perlu untuk PNG) agar akurat di bawah target KB.</p>
-        </div>
-
-        <button onclick="processImage()" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
-          Konversi &amp; Simpan ke Drive
+        <button type="button" onclick="runGuarded(this, processImage)" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Konversi &amp; Unduh (Auto-Sync Database)
         </button>
       </section>
 
@@ -285,11 +350,11 @@
           <div>
             <label class="text-xs font-medium text-slate-600">Jenis Konversi</label>
             <select id="docMode" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" onchange="toggleDocScale()">
-              <option value="pdf_to_word">PDF ke Word (.docx)</option>
-              <option value="pdf_to_png">PDF ke PNG (atur ukuran)</option>
-              <option value="pdf_to_jpg">PDF ke JPG (atur ukuran)</option>
-              <option value="pdf_to_excel">PDF ke Excel (.xlsx)</option>
-              <option value="word_to_excel">Word (.docx) ke Excel (.xlsx)</option>
+              <option value="pdf_to_png">PDF ke PNG (lokal di browser)</option>
+              <option value="pdf_to_jpg">PDF ke JPG (lokal di browser)</option>
+              <option value="pdf_to_word">PDF ke Word (.docx) — butuh Database/Apps Script</option>
+              <option value="pdf_to_excel">PDF ke Excel (.xlsx) — butuh Database/Apps Script</option>
+              <option value="word_to_excel">Word (.docx) ke Excel (.xlsx) — butuh Database/Apps Script</option>
             </select>
           </div>
           <div>
@@ -298,9 +363,13 @@
           </div>
         </div>
 
+        <div id="docOfficeNotice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+          <strong>Info Backend Office:</strong> Konversi ke <code>.docx</code> atau <code>.xlsx</code> tidak dijalankan secara lokal di browser, melainkan dikirim ke endpoint Database (Google Apps Script). Pastikan backend mendukung aksi tersebut &amp; Drive API aktif.
+        </div>
+
         <input type="file" id="docInput" accept=".pdf,.doc,.docx" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
 
-        <div id="docScaleWrap" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div id="docScaleWrap" class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Skala / Resolusi Gambar (0.5 - 3.0)</label>
             <input type="number" id="docScale" step="0.2" min="0.5" max="3" value="2.0" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
@@ -315,8 +384,8 @@
           </div>
         </div>
 
-        <button onclick="processDocument()" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
-          Konversi Dokumen &amp; Simpan ke Drive
+        <button type="button" onclick="runGuarded(this, processDocument)" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Konversi Dokumen
         </button>
       </section>
 
@@ -325,6 +394,9 @@
         <div class="flex items-center justify-between border-b pb-3">
           <h2 class="text-base sm:text-lg font-semibold">Kompres PDF (Atur Target Ukuran KB)</h2>
           <span class="text-[11px] px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">PDF</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          <strong>Catatan:</strong> Kompresi berbasis browser merasterisasi halaman menjadi gambar JPEG. Untuk PDF teks/vektor yang sudah sangat kecil, hasil raster bisa jadi lebih besar dari ukuran asli (sistem akan memberi peringatan otomatis).
         </div>
         <input type="file" id="compressInput" accept="application/pdf" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
 
@@ -354,8 +426,8 @@
           </div>
         </div>
 
-        <button onclick="compressPDF()" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
-          Kompres &amp; Simpan ke Drive
+        <button type="button" onclick="runGuarded(this, compressPDF)" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Kompres &amp; Unduh PDF
         </button>
       </section>
 
@@ -380,14 +452,14 @@
               <h2 class="text-xl font-bold text-center py-4 border-b border-slate-200 text-slate-800">Pisahkan</h2>
 
               <div class="grid grid-cols-3 border-b border-slate-200 text-xs font-medium text-slate-500">
-                <button onclick="setSplitSubMode('range')" id="submode-range" class="py-3 flex flex-col items-center gap-1 border-r border-slate-200 hover:bg-slate-50">
+                <button type="button" onclick="setSplitSubMode('range')" id="submode-range" class="py-3 flex flex-col items-center gap-1 border-r border-slate-200 hover:bg-slate-50">
                   <span class="text-base">[ ]</span><span>Rentang</span>
                 </button>
-                <button onclick="setSplitSubMode('pages')" id="submode-pages" class="py-3 flex flex-col items-center gap-1 border-r border-slate-200 bg-slate-50 text-slate-900 relative">
+                <button type="button" onclick="setSplitSubMode('pages')" id="submode-pages" class="py-3 flex flex-col items-center gap-1 border-r border-slate-200 bg-slate-50 text-slate-900 relative">
                   <span class="absolute top-1.5 left-1.5 w-4 h-4 rounded-full bg-green-500 text-white text-[10px] flex items-center justify-center">✓</span>
                   <span class="text-base">⊞</span><span>Halaman</span>
                 </button>
-                <button onclick="setSplitSubMode('size')" id="submode-size" class="py-3 flex flex-col items-center gap-1 hover:bg-slate-50">
+                <button type="button" onclick="setSplitSubMode('size')" id="submode-size" class="py-3 flex flex-col items-center gap-1 hover:bg-slate-50">
                   <span class="text-base">◫</span><span>Ukuran</span>
                 </button>
               </div>
@@ -419,6 +491,7 @@
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Halaman yang diekstrak:</label>
                     <input type="text" id="splitRange" placeholder="Contoh: 1-3, 5" oninput="syncRangeToSelection()" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-red-500" />
+                    <p id="splitRangeError" class="hidden text-[11px] text-red-600 mt-1"></p>
                   </div>
 
                   <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
@@ -435,7 +508,7 @@
             </div>
 
             <div class="p-5 border-t border-slate-200">
-              <button onclick="splitPDF()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-5 rounded-xl text-base flex items-center justify-center gap-2 shadow-sm transition">
+              <button type="button" onclick="runGuarded(this, splitPDF)" class="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 px-5 rounded-xl text-base flex items-center justify-center gap-2 shadow-sm transition">
                 <span>Pisahkan PDF</span>
                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-white text-xs">→</span>
               </button>
@@ -448,7 +521,7 @@
       <section id="panel-merge" class="panel hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
           <div class="lg:col-span-8 p-4 sm:p-6 bg-slate-100/80 border-b lg:border-b-0 lg:border-r border-slate-200 relative flex flex-col">
-            <input type="file" id="mergeInput" accept="application/pdf" multiple class="hidden" onchange="addMergeFiles(this.files)" />
+            <input type="file" id="mergeInput" accept="application/pdf,.pdf" multiple class="hidden" onchange="addMergeFiles(this.files)" />
 
             <div class="flex items-center justify-end gap-2 mb-3 lg:mb-0 lg:absolute lg:top-6 lg:right-5 z-10">
               <div class="flex flex-col items-center gap-2">
@@ -464,7 +537,7 @@
 
             <div id="mergePreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 pr-0 lg:pr-14 items-start">
               <div onclick="document.getElementById('mergeInput').click()" class="col-span-full text-center text-slate-500 text-sm py-20 border-2 border-dashed border-slate-300 rounded-xl bg-white cursor-pointer hover:border-red-400 transition">
-                Klik untuk memilih 2 atau lebih file PDF, lalu seret kartu untuk mengatur urutan
+                Klik untuk memilih 2 atau lebih file PDF, lalu seret kartu atau gunakan tombol ↑/↓ untuk mengatur urutan
               </div>
             </div>
           </div>
@@ -482,17 +555,10 @@
                 <div class="border border-slate-200 rounded-xl p-3.5 space-y-3 bg-slate-50/60">
                   <div class="flex items-center justify-between">
                     <label class="text-xs font-semibold text-slate-700">Target Ukuran (KB)</label>
-                    <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Mode HD</span>
+                    <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Adaptif</span>
                   </div>
                   <input type="number" id="mergeTargetKB" placeholder="Kosongkan = kualitas asli (lossless)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-red-500" />
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Resolusi Render HD</label>
-                    <select id="mergeHdScale" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
-                      <option value="2.0">HD Tajam (2.0x)</option>
-                      <option value="2.5" selected>Full HD Dokumen (2.5x - rekomendasi)</option>
-                      <option value="3.0">Ultra HD / Scan Detail (3.0x)</option>
-                    </select>
-                  </div>
+                  <p class="text-[11px] text-slate-500">Jika target KB diisi dan file hasil lebih besar, skala render otomatis diturunkan bertahap (1.5x → 1.2x → 1.0x).</p>
                 </div>
 
                 <div class="flex items-center justify-between text-xs text-slate-500">
@@ -503,7 +569,7 @@
             </div>
 
             <div class="p-5 border-t border-slate-200">
-              <button onclick="mergePDF()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-5 rounded-xl text-base flex items-center justify-center gap-2 shadow-sm transition">
+              <button type="button" onclick="runGuarded(this, mergePDF)" class="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 px-5 rounded-xl text-base flex items-center justify-center gap-2 shadow-sm transition">
                 <span>Gabungkan PDF</span>
                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-white text-xs">→</span>
               </button>
@@ -512,25 +578,27 @@
         </div>
       </section>
 
-      <!-- 6. JERNIHKAN FOTO (4K) & VIDEO (8K) -->
+      <!-- 6. JERNIHKAN FOTO (4K) & VIDEO (WebM) -->
       <section id="panel-enhance" class="panel hidden p-4 sm:p-6 space-y-5">
         <div class="flex items-center justify-between border-b pb-3">
-          <h2 class="text-base sm:text-lg font-semibold">Jernihkan Foto (4K) &amp; Video (8K)</h2>
+          <h2 class="text-base sm:text-lg font-semibold">Jernihkan Foto (4K) &amp; Video (WebM)</h2>
           <span class="text-[11px] px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">4K/8K</span>
         </div>
 
-        <!-- Baris 1: Pilih Mode (selalu tampil) -->
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+          <strong>Peringatan Realistis Browser:</strong> Upscale <strong>8K</strong> pada video di HP/laptop dengan <code>MediaRecorder</code> sangat berat dan berisiko crash tab. Gunakan <strong>1080p / 2K / 4K</strong> untuk hasil stabil. Output perekaman browser berformat jujur <strong>.webm</strong>.
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Pilih Mode</label>
             <select id="enhMode" onchange="toggleEnhMode()" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
-              <option value="photo4k">Foto → 4K (3840 × 2160 px)</option>
-              <option value="video8k">Video → 8K (7680 × 4320 px)</option>
+              <option value="photo4k">Foto → 4K (maks 3840 × 2160 px)</option>
+              <option value="video8k">Video → WebM (1080p / 2K / 4K / 8K)</option>
             </select>
           </div>
         </div>
 
-        <!-- Opsi Khusus Mode Foto -->
         <div id="enhPhotoControls" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -566,7 +634,6 @@
           </div>
         </div>
 
-        <!-- Opsi Khusus Mode Video (sesuai request) -->
         <div id="enhVideoControls" class="hidden space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -579,7 +646,7 @@
             </div>
             <div>
               <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
-              <input type="text" id="enhVideoCustomName" placeholder="Contoh: hasil-4k-jernih" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+              <input type="text" id="enhVideoCustomName" placeholder="Contoh: hasil-video-jernih" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="text-xs font-medium text-slate-600">Pilih File</label>
@@ -598,29 +665,20 @@
             </div>
             <div>
               <label class="text-xs font-medium text-slate-600">Target Ukuran Maksimal (KB, opsional)</label>
-              <input type="number" id="enhVideoTargetKB" placeholder="Contoh: 1500 (kosong = kualitas max)" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+              <input type="number" id="enhVideoTargetKB" placeholder="Contoh: 5000 (kosong = otomatis)" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="text-xs font-medium text-slate-600">Format video</label>
+              <label class="text-xs font-medium text-slate-600">Resolusi Output (.webm)</label>
               <select id="enhVideoFormat" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
-                <option value="8k_mp4">8K · MP4</option>
-                <option value="8k_mov">8K · MOV</option>
-                <option value="8k_hevc">8K · HEVC</option>
-                <option value="4k_mp4">4K · MP4</option>
-                <option value="4k_mov">4K · MOV</option>
-                <option value="4k_hevc">4K · HEVC</option>
-                <option value="2k_mp4">2K · MP4</option>
-                <option value="2k_mov">2K · MOV</option>
-                <option value="2k_hevc">2K · HEVC</option>
-                <option value="1080_mp4">1080 · MP4</option>
-                <option value="1080_mov">1080 · MOV</option>
-                <option value="1080_hevc">1080 · HEVC</option>
+                <option value="1080_webm" selected>1080p · WebM (Paling Stabil)</option>
+                <option value="2k_webm">2K · WebM (Seimbang)</option>
+                <option value="4k_webm">4K · WebM (Berat)</option>
+                <option value="8k_webm">8K · WebM (Sangat Berat / Eksperimental)</option>
               </select>
             </div>
           </div>
         </div>
 
-        <!-- Pengaturan Kualitas Visual (selalu tampil) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Ketajaman (Sharpen): <span id="enhSharpVal">35</span>%</label>
@@ -636,58 +694,121 @@
           </div>
         </div>
 
-        <button onclick="processEnhance()" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
-          Jernihkan &amp; Simpan ke Drive
-        </button>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" onclick="runGuarded(this, processEnhance)" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+            Jernihkan &amp; Unduh
+          </button>
+          <button type="button" id="btnCancelVideoRecord" onclick="cancelVideoRecording()" class="hidden w-full md:w-auto bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+            Batal / Stop Rekaman
+          </button>
+        </div>
       </section>
 
-      <!-- 7. REMOVE BACKGROUND -->
+      <!-- 7. REMOVE BACKGROUND (Gaya Split/Before-After Studio) -->
       <section id="panel-removebg" class="panel hidden p-4 sm:p-6 space-y-5">
-        <div class="flex items-center justify-between border-b pb-3">
-          <h2 class="text-base sm:text-lg font-semibold">Remove Background (Rapi &amp; Bisa Diatur)</h2>
-          <span class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">PNG</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base sm:text-lg font-semibold">Remove background</h2>
+            <span class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">PNG</span>
+          </div>
+          <button type="button" id="btnToggleBgControls" onclick="toggleBgControlsPanel()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
+            Sembunyikan Kontrol
+          </button>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label class="text-xs font-medium text-slate-600">Pilih Foto</label>
-            <input type="file" id="bgInput" accept="image/*" onchange="loadBgPreview()" class="mt-1 block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
-            <input type="text" id="bgCustomName" placeholder="Contoh: foto-tanpa-bg" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Target Ukuran (KB, opsional)</label>
-            <input type="number" id="bgTargetKB" placeholder="Contoh: 500" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Warna Background yang Dihapus</label>
-            <div class="flex items-center gap-2 mt-1">
-              <input type="color" id="bgColor" value="#ffffff" onchange="renderBgRemoval()" class="h-9 w-14 border rounded cursor-pointer" />
-              <button type="button" onclick="pickCornerBgColor()" class="text-xs px-3 py-2 border rounded-lg bg-slate-50 hover:bg-slate-100">Deteksi Sudut</button>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Kanvas Pratinjau Split Before/After -->
+          <div id="bgPreviewCol" class="lg:col-span-8 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-800" id="bgActiveLabel">Pratinjau Transparan</span>
+                <span id="bgDimsBadge" class="text-[11px] text-slate-400"></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-[11px] font-medium text-slate-500">Bandingkan:</label>
+                <input type="range" id="bgCompareSlider" min="0" max="100" value="100" oninput="renderBgCompareOverlay()" class="w-28 accent-sky-600" />
+                <span id="bgCompareVal" class="text-[11px] font-semibold text-slate-700 w-9 text-right">100%</span>
+              </div>
+            </div>
+
+            <div class="checker-bg border border-slate-200 rounded-2xl p-4 sm:p-6 flex items-center justify-center min-h-[340px] relative overflow-hidden">
+              <div id="bgCompareStage" class="relative inline-flex items-center justify-center max-w-full max-h-[420px] select-none">
+                <canvas id="bgCanvas" class="max-w-full max-h-[420px] rounded shadow-sm block"></canvas>
+                <canvas id="bgOriginalOverlay" class="hidden absolute top-0 left-0 h-full object-contain pointer-events-none border-r-2 border-sky-500"></canvas>
+              </div>
+              <div id="bgEmptyHint" class="text-center text-slate-400 text-sm py-14">
+                Pilih foto berlatar polos/studio untuk melihat pratinjau hapus background
+              </div>
+            </div>
+
+            <!-- Strip Thumbnail di bawah seperti referensi -->
+            <div class="flex items-center justify-center gap-3 pt-1">
+              <button type="button" onclick="document.getElementById('bgInput').click()" class="group flex flex-col items-center gap-1 p-1.5 rounded-xl border border-sky-500 bg-sky-50/50 hover:bg-sky-50 transition">
+                <div class="w-14 h-14 rounded-lg checker-bg border border-slate-200 overflow-hidden flex items-center justify-center">
+                  <img id="bgThumbImg" alt="" class="hidden w-full h-full object-contain" />
+                  <span id="bgThumbPlus" class="text-slate-400 text-lg font-bold">+</span>
+                </div>
+                <span id="bgThumbName" class="text-[10px] font-medium text-slate-600 max-w-[84px] truncate">logo.png</span>
+              </button>
             </div>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-xs font-medium text-slate-600">Toleransi Hapus Warna: <span id="bgTolVal">38</span></label>
-            <input type="range" id="bgTolerance" min="5" max="150" value="38" oninput="document.getElementById('bgTolVal').textContent=this.value; renderBgRemoval();" class="w-full accent-blue-600" />
+          <!-- Panel Kontrol Samping -->
+          <div id="bgControlsCol" class="lg:col-span-4 space-y-4 bg-slate-50/80 border border-slate-200 rounded-2xl p-4">
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-600">
+              Mode <em>color-key</em> (pratinjau maks 1200 px; simpan memakai resolusi penuh).
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-slate-600">Pilih Foto</label>
+              <input type="file" id="bgInput" accept="image/*" onchange="loadBgPreview()" class="mt-1 block w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
+              <input type="text" id="bgCustomName" placeholder="Contoh: foto-tanpa-bg" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-slate-600">Target Ukuran (KB, opsional)</label>
+              <input type="number" id="bgTargetKB" placeholder="Contoh: 500" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-slate-600">Warna Background yang Dihapus</label>
+              <div class="flex items-center gap-2 mt-1">
+                <input type="color" id="bgColor" value="#ffffff" onchange="scheduleBgRemoval()" class="h-9 w-14 border rounded cursor-pointer bg-white" />
+                <button type="button" onclick="pickCornerBgColor()" class="flex-1 text-xs px-3 py-2 border rounded-lg bg-white hover:bg-slate-100 font-medium">Deteksi Sudut</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-slate-600">Toleransi Hapus Warna: <span id="bgTolVal">38</span></label>
+              <input type="range" id="bgTolerance" min="5" max="150" value="38" oninput="document.getElementById('bgTolVal').textContent=this.value; scheduleBgRemoval();" class="w-full accent-blue-600" />
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-slate-600">Kehalusan Tepi (Feather): <span id="bgFeatherVal">18</span></label>
+              <input type="range" id="bgFeather" min="0" max="60" value="18" oninput="document.getElementById('bgFeatherVal').textContent=this.value; scheduleBgRemoval();" class="w-full accent-blue-600" />
+            </div>
+
+            <button type="button" onclick="runGuarded(this, saveBgRemoved)" class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-4 py-3 rounded-xl text-sm font-semibold shadow-sm transition">
+              Remove background &amp; Simpan PNG
+            </button>
           </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Kehalusan Tepi (Feather): <span id="bgFeatherVal">18</span></label>
-            <input type="range" id="bgFeather" min="0" max="60" value="18" oninput="document.getElementById('bgFeatherVal').textContent=this.value; renderBgRemoval();" class="w-full accent-blue-600" />
-          </div>
         </div>
-
-        <div class="checker-bg border rounded-xl p-4 flex items-center justify-center min-h-[260px]">
-          <canvas id="bgCanvas" class="max-w-full max-h-[380px] rounded"></canvas>
-        </div>
-
-        <button onclick="saveBgRemoved()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
-          Simpan PNG Transparan ke Drive
-        </button>
       </section>
+
+      <!-- Progress Bar -->
+      <div id="progressWrap" class="hidden mx-4 sm:mx-5 mt-4 mb-2">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-600 mb-1">
+          <span id="progressLabel">Memproses...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-sky-600 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
 
       <!-- Kotak Status & Tombol Simpan ke Perangkat -->
       <div id="statusBox" class="hidden mx-4 sm:mx-5 mb-5 p-4 rounded-xl bg-slate-100 border text-sm"></div>
@@ -699,12 +820,151 @@
 
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';
+    const MAX_SYNC_BYTES = 10 * 1024 * 1024; // Batas aman payload base64 untuk Apps Script
 
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
+    let isBusy = false;
+    let isZipping = false;
+    let bgRenderTimer = null;
+    let activeVideoSession = null;
+
+    // State Resize (Konversi Foto)
+    let imgSourceMeta = { width: 0, height: 0, size: 0 };
+    let aspectLocked = true;
+
+    function formatMB(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function notifyError(msg) {
+      showToast(msg);
+      setStatus('Gagal: ' + escapeHtml(msg), true);
+    }
+
+    function classifyPdfError(err, fallbackMsg = 'Gagal memproses file PDF.') {
+      const name = String(err?.name || '');
+      const msg = String(err?.message || '');
+      const combined = `${name} ${msg}`.toLowerCase();
+      if (
+        name === 'PasswordException' ||
+        combined.includes('password') ||
+        combined.includes('encrypted') ||
+        combined.includes('encrypt')
+      ) {
+        return new Error('File PDF terpassword/terenkripsi. Buka kunci atau hapus proteksi sandi PDF terlebih dahulu sebelum diproses.');
+      }
+      if (combined.includes('invalid pdf') || combined.includes('missing pdf') || combined.includes('corrupt')) {
+        return new Error('File PDF rusak atau tidak valid.');
+      }
+      return new Error(msg || fallbackMsg);
+    }
+
+    async function runGuarded(btnEl, fn) {
+      if (isBusy) {
+        showToast('Masih ada proses yang berjalan, tunggu sebentar...');
+        return;
+      }
+      isBusy = true;
+      const originalHtml = btnEl ? btnEl.innerHTML : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.dataset.origHtml = originalHtml;
+        btnEl.textContent = 'Memproses...';
+      }
+      try {
+        return await fn();
+      } finally {
+        isBusy = false;
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = btnEl.dataset.origHtml || originalHtml;
+        }
+      }
+    }
+
+    function isSafeHttpsUrl(url) {
+      try {
+        const u = new URL(url);
+        return u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    function isPdfFile(file) {
+      if (!file) return false;
+      const nameOk = (file.name || '').toLowerCase().endsWith('.pdf');
+      const typeOk = file.type === 'application/pdf' || file.type === '';
+      return nameOk && typeOk;
+    }
+
+    // === UTILITAS KEAMANAN & PROGRESS ===
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function setProgress(pct, label = 'Memproses...') {
+      const wrap = document.getElementById('progressWrap');
+      const bar = document.getElementById('progressBar');
+      const pctEl = document.getElementById('progressPct');
+      const lblEl = document.getElementById('progressLabel');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      wrap.classList.remove('hidden');
+      bar.style.width = clamped + '%';
+      pctEl.textContent = clamped + '%';
+      lblEl.textContent = label;
+    }
+
+    function hideProgress() {
+      document.getElementById('progressWrap').classList.add('hidden');
+    }
+
+    function yieldUI() {
+      return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    async function computeSha256(blob) {
+      const buf = await blob.arrayBuffer();
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function makeId(prefix = 'req') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function loadImageSafe(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Gagal memuat gambar. Pastikan file tidak rusak dan berformat gambar yang didukung.'));
+        };
+        img.src = url;
+      });
+    }
+
+    function svgToDataUrl(svgText) {
+      const bytes = new TextEncoder().encode(svgText);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return 'data:image/svg+xml;base64,' + btoa(bin);
+    }
+
     // === SETUP PWA (ICON + MANIFEST + SERVICE WORKER) ===
     const appIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#ffffff"/><rect x="42" y="26" width="96" height="124" rx="14" fill="#f8fafc" stroke="#0f2942" stroke-width="10"/><path d="M64 56h50M64 80h32" stroke="#0ea5e9" stroke-width="10" stroke-linecap="round"/><rect x="62" y="102" width="84" height="58" rx="12" fill="#0f2942"/><circle cx="104" cy="131" r="18" fill="#0ea5e9" stroke="#ffffff" stroke-width="7"/><circle cx="132" cy="116" r="6" fill="#f59e0b"/></svg>`;
-    const appIconDataUrl = 'data:image/svg+xml;base64,' + btoa(appIconSvg);
+    const appIconDataUrl = svgToDataUrl(appIconSvg);
     document.getElementById('faviconLink').href = appIconDataUrl;
     document.getElementById('appleIconLink').href = appIconDataUrl;
 
@@ -763,17 +1023,19 @@
       deferredPrompt = null;
     }
 
-    // Muat nama pengguna yang tersimpan
     const savedUserName = localStorage.getItem('docfoto_username');
     if (savedUserName) {
       document.getElementById('userNameInput').value = savedUserName;
     }
+
+    const limitLabel = formatMB(MAX_SYNC_BYTES);
 
     let splitPdfDoc = null, splitTotalPages = 0, selectedPages = new Set(), splitSubMode = 'pages', extractMode = 'select';
     let mergeItems = [];
     let draggedMergeId = null;
     let bgLoadedImg = null, bgFileName = 'removed_bg.png';
     let generatedFiles = [];
+    let lastZipBaseName = 'hasil_dokumen';
 
     function toggleDrawer(open) {
       const backdrop = document.getElementById('drawerBackdrop');
@@ -798,13 +1060,16 @@
       document.getElementById('panel-' + name).classList.remove('hidden');
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('statusBox').classList.add('hidden');
+      hideProgress();
       document.getElementById('userNameWrap').classList.toggle('hidden', name === 'beranda');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function toggleDocScale() {
       const mode = document.getElementById('docMode').value;
-      document.getElementById('docScaleWrap').classList.toggle('hidden', mode !== 'pdf_to_png' && mode !== 'pdf_to_jpg');
+      const isImgMode = mode === 'pdf_to_png' || mode === 'pdf_to_jpg';
+      document.getElementById('docScaleWrap').classList.toggle('hidden', !isImgMode);
+      document.getElementById('docOfficeNotice').classList.toggle('hidden', isImgMode);
     }
 
     function toggleEnhMode() {
@@ -818,15 +1083,20 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('opacity-0');
-      setTimeout(() => t.classList.add('opacity-0'), 3000);
+      setTimeout(() => t.classList.add('opacity-0'), 3200);
+    }
+
+    function sanitizeBaseName(raw, fallbackName = 'hasil') {
+      const cleaned = String(raw || '')
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .replace(/\.[^/.]+$/, '');
+      return cleaned || String(fallbackName || 'hasil').replace(/\.[^/.]+$/, '');
     }
 
     function getSafeName(customInputId, fallbackName, ext) {
       const raw = document.getElementById(customInputId)?.value.trim() || '';
-      const base = raw
-        ? raw.replace(/[\\/:*?"<>|]+/g, '_').replace(/\.[^/.]+$/, '')
-        : fallbackName.replace(/\.[^/.]+$/, '');
-      return base + ext;
+      return sanitizeBaseName(raw || fallbackName, fallbackName) + ext;
     }
 
     function resolveOrientation(mode, srcW, srcH) {
@@ -842,7 +1112,7 @@
         '2k':   { l: [2560, 1440], p: [1440, 2560] },
         '1080': { l: [1920, 1080], p: [1080, 1920] }
       };
-      const res = map[preset] || map['8k'];
+      const res = map[preset] || map['1080'];
       return orient === 'portrait' ? res.p : res.l;
     }
 
@@ -854,9 +1124,10 @@
     }
 
     function blobToBase64(blob) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('Gagal membaca data file.'));
         reader.readAsDataURL(blob);
       });
     }
@@ -874,37 +1145,291 @@
 
     function downloadSavedFile(index) {
       const item = generatedFiles[index];
-      if (item) downloadLocal(item.blob, item.fileName);
+      if (item && item.blob) downloadLocal(item.blob, item.fileName);
     }
 
-    function renderResultBox(title, items) {
-      generatedFiles = items;
-      const rows = items.map((it, i) => `
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-green-200 rounded-lg p-2.5 mt-2">
-          <div class="min-w-0">
-            <div class="font-semibold text-slate-800 truncate text-xs sm:text-sm">${it.fileName}</div>
-            ${it.sizeKB ? `<div class="text-[11px] text-slate-500">Ukuran: ${it.sizeKB} KB</div>` : ''}
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            ${it.blob ? `
-              <button type="button" onclick="downloadSavedFile(${i})" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
-                Simpan di HP / Laptop
-              </button>` : ''}
-            ${it.driveUrl ? `
-              <a href="${it.driveUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
-                Buka di Drive
-              </a>` : ''}
-          </div>
-        </div>
-      `).join('');
+    async function downloadAllSavedFiles() {
+      for (let i = 0; i < generatedFiles.length; i++) {
+        if (generatedFiles[i].blob) {
+          downloadLocal(generatedFiles[i].blob, generatedFiles[i].fileName);
+          await new Promise(r => setTimeout(r, 450));
+        }
+      }
+      showToast('Antrean unduhan selesai. Jika browser memblokir file lanjutan, klik "Simpan di HP / Laptop" per file.');
+    }
 
-      setStatus(`<div class="font-semibold">${title}</div>${rows}`);
+    function estimateZipBytes(files) {
+      const rawTotal = files.reduce((acc, it) => acc + (it?.blob?.size || 0), 0);
+      // Estimasi konservatif DEFLATE (~72% dari ukuran mentah + overhead header ZIP)
+      return Math.round(rawTotal * 0.72 + files.length * 160 + 128);
+    }
+
+    function formatSizeCompact(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      return (bytes / 1024).toFixed(1) + ' KB';
+    }
+
+    async function downloadAllAsZip() {
+      if (isZipping) return;
+      const files = generatedFiles.filter(it => it && it.blob);
+      if (files.length === 0) return;
+
+      if (typeof JSZip === 'undefined') {
+        showToast('Library ZIP tidak tersedia, mengunduh berjeda...');
+        return downloadAllSavedFiles();
+      }
+
+      isZipping = true;
+      const zipBtn = document.getElementById('btnDownloadZip');
+      const origZipHtml = zipBtn ? zipBtn.innerHTML : '';
+      if (zipBtn) {
+        zipBtn.disabled = true;
+        zipBtn.textContent = 'Mengompres ZIP...';
+      }
+
+      try {
+        setProgress(15, 'Mengemas file ke dalam ZIP...');
+        const zip = new JSZip();
+        const usedNames = new Map();
+        for (const it of files) {
+          let name = it.fileName || 'file.bin';
+          const count = usedNames.get(name) || 0;
+          if (count > 0) {
+            const dot = name.lastIndexOf('.');
+            name = dot > 0 ? `${name.slice(0, dot)}_${count + 1}${name.slice(dot)}` : `${name}_${count + 1}`;
+          }
+          usedNames.set(it.fileName || 'file.bin', count + 1);
+          zip.file(name, await it.blob.arrayBuffer());
+        }
+
+        const zipBlob = await zip.generateAsync(
+          { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
+          (meta) => setProgress(15 + meta.percent * 0.8, `Mengompres ZIP (${Math.round(meta.percent)}%)...`)
+        );
+        hideProgress();
+
+        const zipName = `${sanitizeBaseName(lastZipBaseName, 'hasil_dokumen')}.zip`;
+        downloadLocal(zipBlob, zipName);
+        showToast(`ZIP berhasil dibuat (${(zipBlob.size / 1024).toFixed(1)} KB).`);
+      } catch (err) {
+        hideProgress();
+        notifyError('Gagal membuat ZIP: ' + (err.message || 'Error tidak diketahui'));
+      } finally {
+        isZipping = false;
+        if (zipBtn) {
+          zipBtn.disabled = false;
+          zipBtn.innerHTML = origZipHtml;
+        }
+      }
+    }
+
+    function renderResultBox(title, items, notes = [], zipBaseName = 'hasil_dokumen') {
+      generatedFiles = items;
+      lastZipBaseName = zipBaseName;
+      const downloadable = items.filter(it => it.blob);
+      const downloadableCount = downloadable.length;
+      const estZipBytes = estimateZipBytes(downloadable);
+
+      const rows = items.map((it, i) => {
+        const safeDriveUrl = it.driveUrl && isSafeHttpsUrl(it.driveUrl) ? it.driveUrl : '';
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-green-200 rounded-lg p-2.5 mt-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800 truncate text-xs sm:text-sm">${escapeHtml(it.fileName)}</div>
+              <div class="text-[11px] text-slate-500">
+                ${it.sizeKB ? `Ukuran: ${escapeHtml(it.sizeKB)} KB` : ''}
+                ${it.meta ? ` · ${escapeHtml(it.meta)}` : ''}
+              </div>
+              ${it.syncStatus === 'ok' ? `<div class="text-[11px] text-emerald-700 font-medium mt-0.5">✓ Tersinkron ke Database</div>` : ''}
+              ${it.syncStatus === 'size_limit' ? `<div class="text-[11px] text-amber-700 font-medium mt-0.5">⚠ Dilewati: melebihi batas sync ${escapeHtml(limitLabel)} — tetap aman diunduh lokal</div>` : ''}
+              ${it.syncStatus === 'error' ? `<div class="text-[11px] text-amber-700 font-medium mt-0.5">⚠ Gagal sync Database (${escapeHtml(it.syncError || 'Offline/CORS')}) — tetap aman diunduh lokal</div>` : ''}
+              ${it.syncStatus === 'skipped' ? `<div class="text-[11px] text-slate-500 mt-0.5">ℹ Disimpan lokal (isi Nama Anda jika ingin sync ke Database)</div>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${it.blob ? `
+                <button type="button" onclick="downloadSavedFile(${i})" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+                  Simpan di HP / Laptop
+                </button>` : ''}
+              ${safeDriveUrl ? `
+                <a href="${escapeHtml(safeDriveUrl)}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+                  Buka di Database
+                </a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const noteHtml = notes.filter(Boolean).map(n => `<div class="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">${escapeHtml(n)}</div>`).join('');
+      const batchActions = downloadableCount > 1
+        ? `
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" id="btnDownloadZip" onclick="downloadAllAsZip()" class="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-medium px-3.5 py-2 rounded-lg inline-flex items-center gap-2">
+              <span>Unduh Semua (.ZIP, ${downloadableCount} file)</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-950/50 text-[10px] font-semibold">~${escapeHtml(formatSizeCompact(estZipBytes))}</span>
+            </button>
+            <button type="button" onclick="downloadAllSavedFiles()" class="bg-[#0f2942] hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-lg">
+              Unduh Satu per Satu (jeda aman)
+            </button>
+          </div>
+        `
+        : '';
+
+      setStatus(`<div class="font-semibold">${escapeHtml(title)}</div>${noteHtml}${rows}${batchActions}`);
+    }
+
+    // === HELPER RESIZE UI (KONVERSI FOTO) ===
+    function updateImgQualityUI() {
+      const q = parseInt(document.getElementById('imgQuality').value, 10) || 80;
+      document.getElementById('imgQualityVal').textContent = q;
+      const lbl = q >= 85 ? 'Very High' : q >= 70 ? 'High' : q >= 50 ? 'Medium' : 'Low';
+      document.getElementById('imgQualityLabel').textContent = lbl;
+    }
+
+    function onResizeUnitChange() {
+      const isPct = document.getElementById('resizeUnitPct').checked;
+      document.getElementById('resizePixelsRow').classList.toggle('hidden', isPct);
+      document.getElementById('resizePctRow').classList.toggle('hidden', !isPct);
+      document.getElementById('resizePctRow').classList.toggle('grid', isPct);
+      if (isPct) onResizePctInput();
+      else updateResizeSummary();
+    }
+
+    function toggleAspectLock() {
+      aspectLocked = !aspectLocked;
+      const btn = document.getElementById('btnLockRatio');
+      btn.setAttribute('aria-pressed', String(aspectLocked));
+      btn.classList.toggle('border-sky-500/70', aspectLocked);
+      btn.classList.toggle('bg-sky-500/15', aspectLocked);
+      btn.classList.toggle('text-sky-300', aspectLocked);
+      btn.classList.toggle('border-slate-700', !aspectLocked);
+      btn.classList.toggle('bg-slate-800', !aspectLocked);
+      btn.classList.toggle('text-slate-500', !aspectLocked);
+      showToast(aspectLocked ? 'Rasio aspek dikunci' : 'Rasio aspek bebas');
+    }
+
+    function onResizeDimensionInput(changedAxis) {
+      if (aspectLocked && imgSourceMeta.width > 0 && imgSourceMeta.height > 0) {
+        const wInput = document.getElementById('imgWidth');
+        const hInput = document.getElementById('imgHeight');
+        if (changedAxis === 'w') {
+          const w = parseInt(wInput.value, 10);
+          hInput.value = w > 0 ? Math.max(1, Math.round(w * (imgSourceMeta.height / imgSourceMeta.width))) : '';
+        } else {
+          const h = parseInt(hInput.value, 10);
+          wInput.value = h > 0 ? Math.max(1, Math.round(h * (imgSourceMeta.width / imgSourceMeta.height))) : '';
+        }
+      }
+      updateResizeSummary();
+    }
+
+    function onResizePctInput() {
+      const pct = parseInt(document.getElementById('imgScalePct').value, 10) || 100;
+      document.getElementById('imgScalePctVal').textContent = pct;
+      if (imgSourceMeta.width > 0 && imgSourceMeta.height > 0) {
+        document.getElementById('imgWidth').value = Math.max(1, Math.round(imgSourceMeta.width * (pct / 100)));
+        document.getElementById('imgHeight').value = Math.max(1, Math.round(imgSourceMeta.height * (pct / 100)));
+      }
+      updateResizeSummary();
+    }
+
+    function apply4kPreset() {
+      document.getElementById('resizeUnitPx').checked = true;
+      onResizeUnitChange();
+      aspectLocked = false;
+      toggleAspectLock();
+      aspectLocked = true;
+      const btn = document.getElementById('btnLockRatio');
+      btn.setAttribute('aria-pressed', 'true');
+      document.getElementById('imgWidth').value = 3840;
+      document.getElementById('imgHeight').value = 2160;
+      updateResizeSummary();
+    }
+
+    function resetResizeToOriginal() {
+      document.getElementById('imgWidth').value = '';
+      document.getElementById('imgHeight').value = '';
+      document.getElementById('imgScalePct').value = 100;
+      document.getElementById('imgScalePctVal').textContent = '100';
+      updateResizeSummary();
+    }
+
+    function computeTargetImageDimensions() {
+      const srcW = imgSourceMeta.width;
+      const srcH = imgSourceMeta.height;
+      if (!srcW || !srcH) return { width: 0, height: 0 };
+
+      const orientMode = document.getElementById('imgOrientation').value;
+      const orient = resolveOrientation(orientMode, srcW, srcH);
+      let targetW = parseInt(document.getElementById('imgWidth').value, 10) || 0;
+      let targetH = parseInt(document.getElementById('imgHeight').value, 10) || 0;
+      let w = srcW, h = srcH;
+
+      if (targetW && targetH) {
+        if (orient === 'landscape' && targetW < targetH) [targetW, targetH] = [targetH, targetW];
+        if (orient === 'portrait' && targetH < targetW) [targetW, targetH] = [targetH, targetW];
+        w = targetW; h = targetH;
+      } else if (targetW) {
+        if (orient === 'portrait') { h = targetW; w = Math.max(1, Math.round(srcW * (h / srcH))); }
+        else { w = targetW; h = Math.max(1, Math.round(srcH * (w / srcW))); }
+      } else if (targetH) {
+        if (orient === 'landscape') { w = targetH; h = Math.max(1, Math.round(srcH * (w / srcW))); }
+        else { h = targetH; w = Math.max(1, Math.round(srcW * (h / srcH))); }
+      } else {
+        if (orient === 'landscape' && w < h) [w, h] = [h, w];
+        if (orient === 'portrait' && h < w) [w, h] = [h, w];
+      }
+      return { width: w, height: h };
+    }
+
+    function updateResizeSummary() {
+      const curEl = document.getElementById('resizeCurrentDims');
+      const newEl = document.getElementById('resizeNewDims');
+      const estEl = document.getElementById('resizeEstimateKB');
+
+      if (!imgSourceMeta.width || !imgSourceMeta.height) {
+        curEl.textContent = '-';
+        newEl.textContent = '-';
+        estEl.textContent = '-';
+        return;
+      }
+
+      curEl.textContent = `${imgSourceMeta.width} × ${imgSourceMeta.height} pixels`;
+      const { width: w, height: h } = computeTargetImageDimensions();
+      newEl.textContent = `${w} × ${h} pixels`;
+
+      const targetKB = parseFloat(document.getElementById('imgTargetKB').value);
+      if (targetKB > 0) {
+        estEl.textContent = `≤ ${targetKB} KB (target)`;
+        return;
+      }
+
+      const format = document.getElementById('imgFormat').value;
+      const q = (parseInt(document.getElementById('imgQuality').value, 10) || 80) / 100;
+      const pixelRatio = (w * h) / (imgSourceMeta.width * imgSourceMeta.height);
+      const estBytes = format === 'image/jpeg'
+        ? imgSourceMeta.size * pixelRatio * (0.28 + q * 0.85)
+        : imgSourceMeta.size * pixelRatio * 1.15;
+      estEl.textContent = `~${formatSizeCompact(estBytes)}`;
+    }
+
+    async function onImageInputChange() {
+      const file = document.getElementById('imgInput').files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      try {
+        const img = await loadImageSafe(file);
+        imgSourceMeta = { width: img.width, height: img.height, size: file.size };
+        updateImgQualityUI();
+        updateResizeSummary();
+      } catch (e) {
+        notifyError(e.message);
+      }
     }
 
     // === HELPER AKURAT TARGET UKURAN (KB) UNTUK GAMBAR (JPG/PNG) ===
     async function fitCanvasToTargetKB(canvas, format, targetKB, defaultQuality = 0.92) {
       if (!targetKB || targetKB <= 0) {
-        return await new Promise(r => canvas.toBlob(r, format, defaultQuality));
+        const blob = await new Promise(r => canvas.toBlob(r, format, defaultQuality));
+        return { blob, width: canvas.width, height: canvas.height, downscaled: false };
       }
 
       if (format === 'image/jpeg') {
@@ -915,201 +1440,80 @@
           if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
           else { maxQ = midQ; }
         }
-        if (bestBlob) return bestBlob;
+        if (bestBlob) return { blob: bestBlob, width: canvas.width, height: canvas.height, downscaled: false };
 
         let scale = 0.85;
         let currentBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.05));
+        let outW = canvas.width, outH = canvas.height;
         while (currentBlob.size / 1024 > targetKB && scale >= 0.2) {
           const tmp = document.createElement('canvas');
-          tmp.width = Math.max(1, Math.round(canvas.width * scale));
-          tmp.height = Math.max(1, Math.round(canvas.height * scale));
+          outW = Math.max(1, Math.round(canvas.width * scale));
+          outH = Math.max(1, Math.round(canvas.height * scale));
+          tmp.width = outW; tmp.height = outH;
           const tctx = tmp.getContext('2d');
           tctx.imageSmoothingEnabled = true;
           tctx.imageSmoothingQuality = 'high';
-          tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+          tctx.drawImage(canvas, 0, 0, outW, outH);
           currentBlob = await new Promise(r => tmp.toBlob(r, 'image/jpeg', 0.55));
           scale -= 0.15;
         }
-        return currentBlob;
+        return { blob: currentBlob, width: outW, height: outH, downscaled: true };
       }
 
       let blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-      if (blob.size / 1024 <= targetKB) return blob;
+      if (blob.size / 1024 <= targetKB) return { blob, width: canvas.width, height: canvas.height, downscaled: false };
 
-      let low = 0.15, high = 0.95, bestBlob = null;
+      let low = 0.15, high = 0.95, bestBlob = null, bestW = canvas.width, bestH = canvas.height;
       for (let i = 0; i < 6; i++) {
         const mid = (low + high) / 2;
         const tmp = document.createElement('canvas');
-        tmp.width = Math.max(1, Math.round(canvas.width * mid));
-        tmp.height = Math.max(1, Math.round(canvas.height * mid));
+        const tw = Math.max(1, Math.round(canvas.width * mid));
+        const th = Math.max(1, Math.round(canvas.height * mid));
+        tmp.width = tw; tmp.height = th;
         const tctx = tmp.getContext('2d');
         tctx.imageSmoothingEnabled = true;
         tctx.imageSmoothingQuality = 'high';
-        tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+        tctx.drawImage(canvas, 0, 0, tw, th);
         const testBlob = await new Promise(r => tmp.toBlob(r, 'image/png'));
-        if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; low = mid; }
-        else { high = mid; }
+        if (testBlob.size / 1024 <= targetKB) {
+          bestBlob = testBlob; bestW = tw; bestH = th; low = mid;
+        } else {
+          high = mid;
+        }
       }
-      return bestBlob || await new Promise(r => {
-        const tmp = document.createElement('canvas');
-        tmp.width = Math.max(1, Math.round(canvas.width * 0.25));
-        tmp.height = Math.max(1, Math.round(canvas.height * 0.25));
-        tmp.getContext('2d').drawImage(canvas, 0, 0, tmp.width, tmp.height);
-        tmp.toBlob(r, 'image/png');
-      });
+      if (bestBlob) return { blob: bestBlob, width: bestW, height: bestH, downscaled: true };
+
+      const fbW = Math.max(1, Math.round(canvas.width * 0.25));
+      const fbH = Math.max(1, Math.round(canvas.height * 0.25));
+      const tmp = document.createElement('canvas');
+      tmp.width = fbW; tmp.height = fbH;
+      tmp.getContext('2d').drawImage(canvas, 0, 0, fbW, fbH);
+      const fbBlob = await new Promise(r => tmp.toBlob(r, 'image/png'));
+      return { blob: fbBlob, width: fbW, height: fbH, downscaled: true };
     }
 
-    // === HELPER AKURAT TARGET UKURAN (KB) UNTUK PDF ===
-    async function optimizePdfBlobToTargetKB(pdfBlob, targetKB, hdScale = 2.0) {
-      if (!targetKB || targetKB <= 0 || (pdfBlob.size / 1024) <= targetKB) return pdfBlob;
-
-      const pdfJs = await pdfjsLib.getDocument({ data: await pdfBlob.arrayBuffer() }).promise;
+    // === HELPER RENDER CANVAS PDF (DENGAN BATAS MEMORI PER-CHUNK) ===
+    async function renderPdfToCanvases(arrayBuffer, scale, onProgress) {
+      let pdf;
+      try {
+        pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      } catch (err) {
+        throw classifyPdfError(err);
+      }
       const canvases = [];
-      for (let i = 1; i <= pdfJs.numPages; i++) {
-        const page = await pdfJs.getPage(i);
-        const vp = page.getViewport({ scale: hdScale });
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale });
         const canvas = document.createElement('canvas');
         canvas.width = vp.width; canvas.height = vp.height;
         await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
         canvases.push({ canvas, width: vp.width, height: vp.height });
+        if (onProgress) onProgress(i, pdf.numPages);
+        await yieldUI();
       }
-
-      let minQ = 0.15, maxQ = 0.95, bestBlob = null;
-      for (let iter = 0; iter < 8; iter++) {
-        const midQ = (minQ + maxQ) / 2;
-        const testBlob = await buildCompressedPdf(canvases, midQ);
-        if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
-        else { maxQ = midQ; }
-      }
-      return bestBlob || await buildCompressedPdf(canvases, 0.15);
+      return canvases;
     }
 
-    async function sendToDrive(blob, fileName, action = 'save') {
-      const userName = (document.getElementById('userNameInput')?.value || '').trim();
-      if (!userName) {
-        throw new Error('Silakan isi "Nama Anda" terlebih dahulu di bagian atas sebelum melakukan konversi.');
-      }
-
-      showToast('Mengunggah ke Google Drive & mencatat ke Database...');
-      const base64 = await blobToBase64(blob);
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action,
-          userName,
-          fileName,
-          mimeType: blob.type || 'application/octet-stream',
-          base64
-        })
-      });
-      const json = await res.json();
-      if (json.status !== 'success') throw new Error(json.message);
-      return json;
-    }
-
-    // 1. KONVERSI FOTO
-    async function processImage() {
-      try {
-        const file = document.getElementById('imgInput').files[0];
-        if (!file) return alert('Pilih foto terlebih dahulu!');
-        const format = document.getElementById('imgFormat').value;
-        const orientMode = document.getElementById('imgOrientation').value;
-        const quality = parseInt(document.getElementById('imgQuality').value) / 100;
-        let targetW = parseInt(document.getElementById('imgWidth').value) || 0;
-        let targetH = parseInt(document.getElementById('imgHeight').value) || 0;
-        const targetKB = parseFloat(document.getElementById('imgTargetKB').value);
-
-        const img = new Image();
-        img.src = URL.createObjectURL(file);
-        await new Promise(r => img.onload = r);
-
-        const orient = resolveOrientation(orientMode, img.width, img.height);
-        let w = img.width, h = img.height;
-
-        if (targetW && targetH) {
-          if (orient === 'landscape' && targetW < targetH) [targetW, targetH] = [targetH, targetW];
-          if (orient === 'portrait' && targetH < targetW) [targetW, targetH] = [targetH, targetW];
-          w = targetW; h = targetH;
-        } else if (targetW) {
-          if (orient === 'portrait') {
-            h = targetW;
-            w = Math.max(1, Math.round(img.width * (h / img.height)));
-          } else {
-            w = targetW;
-            h = Math.max(1, Math.round(img.height * (w / img.width)));
-          }
-        } else if (targetH) {
-          if (orient === 'landscape') {
-            w = targetH;
-            h = Math.max(1, Math.round(img.height * (w / img.width)));
-          } else {
-            h = targetH;
-            w = Math.max(1, Math.round(img.width * (h / img.height)));
-          }
-        } else {
-          if (orient === 'landscape' && w < h) [w, h] = [h, w];
-          if (orient === 'portrait' && h < w) [w, h] = [h, w];
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = w; canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, w, h);
-
-        const blob = await fitCanvasToTargetKB(canvas, format, targetKB, quality);
-        const ext = format === 'image/png' ? '.png' : '.jpg';
-        const outName = getSafeName('imgCustomName', file.name + '_' + orient, ext);
-        const drive = await sendToDrive(blob, outName, 'save');
-        renderResultBox(`Konversi foto (${orient}, ${w}×${h}) berhasil & tersimpan ke Google Drive:`, [
-          { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
-        ]);
-      } catch (e) { setStatus('Gagal: ' + e.message, true); }
-    }
-
-    // 2. KONVERSI DOKUMEN
-    async function processDocument() {
-      try {
-        const file = document.getElementById('docInput').files[0];
-        if (!file) return alert('Pilih dokumen terlebih dahulu!');
-        const mode = document.getElementById('docMode').value;
-
-        if (mode === 'pdf_to_png' || mode === 'pdf_to_jpg') {
-          const scale = parseFloat(document.getElementById('docScale').value) || 2.0;
-          const quality = (parseInt(document.getElementById('docQuality').value) || 92) / 100;
-          const targetKB = parseFloat(document.getElementById('docTargetKB').value);
-          const mime = mode === 'pdf_to_png' ? 'image/png' : 'image/jpeg';
-          const ext = mode === 'pdf_to_png' ? '.png' : '.jpg';
-
-          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-          const results = [];
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const vp = page.getViewport({ scale });
-            const canvas = document.createElement('canvas');
-            canvas.width = vp.width; canvas.height = vp.height;
-            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-
-            const blob = await fitCanvasToTargetKB(canvas, mime, targetKB, quality);
-            const outName = getSafeName('docCustomName', file.name, `_hal_${i}${ext}`);
-            const drive = await sendToDrive(blob, outName, 'save');
-            results.push({ fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) });
-          }
-          renderResultBox(`Berhasil konversi ${pdf.numPages} halaman ke gambar:`, results);
-        } else {
-          const ext = mode === 'pdf_to_word' ? '.docx' : '.xlsx';
-          const targetName = getSafeName('docCustomName', file.name, ext);
-          const drive = await sendToDrive(file, targetName, mode);
-          renderResultBox('Konversi dokumen berhasil & tersimpan ke Google Drive:', [
-            { fileName: drive.fileName, blob: null, driveUrl: drive.fileUrl }
-          ]);
-        }
-      } catch (e) { setStatus('Gagal: ' + e.message, true); }
-    }
-
-    // 3. KOMPRES PDF
     async function buildCompressedPdf(canvases, quality) {
       const newPdf = await PDFLib.PDFDocument.create();
       for (const item of canvases) {
@@ -1121,46 +1525,355 @@
       return new Blob([await newPdf.save()], { type: 'application/pdf' });
     }
 
+    async function optimizePdfBlobToTargetKB(pdfBlob, targetKB, scales = [1.5, 1.2, 1.0]) {
+      if (!targetKB || targetKB <= 0 || (pdfBlob.size / 1024) <= targetKB) {
+        return { blob: pdfBlob, reachedTarget: true };
+      }
+
+      const rawBytes = await pdfBlob.arrayBuffer();
+      let bestOverall = pdfBlob;
+
+      for (let sIdx = 0; sIdx < scales.length; sIdx++) {
+        const sc = scales[sIdx];
+        const canvases = await renderPdfToCanvases(rawBytes.slice(0), sc, (cur, tot) => {
+          const basePct = (sIdx / scales.length) * 100;
+          setProgress(basePct + (cur / tot) * (100 / scales.length) * 0.6, `Render halaman ${cur}/${tot} (skala ${sc}x)...`);
+        });
+
+        let minQ = 0.15, maxQ = 0.92, bestForScale = null;
+        for (let iter = 0; iter < 7; iter++) {
+          const midQ = (minQ + maxQ) / 2;
+          const testBlob = await buildCompressedPdf(canvases, midQ);
+          if (testBlob.size / 1024 <= targetKB) { bestForScale = testBlob; minQ = midQ; }
+          else { maxQ = midQ; }
+          await yieldUI();
+        }
+        if (bestForScale) return { blob: bestForScale, reachedTarget: true };
+
+        const fallbackBlob = await buildCompressedPdf(canvases, 0.15);
+        if (fallbackBlob.size < bestOverall.size) bestOverall = fallbackBlob;
+        if (bestOverall.size / 1024 <= targetKB) return { blob: bestOverall, reachedTarget: true };
+      }
+
+      return { blob: bestOverall, reachedTarget: false };
+    }
+
+    // === SINKRONISASI LOCAL-FIRST KE DATABASE (APPS SCRIPT) ===
+    async function trySyncToDrive(blob, fileName, action = 'save', correlationId = null) {
+      const userName = (document.getElementById('userNameInput')?.value || '').trim();
+      if (!userName) {
+        return { syncStatus: 'skipped', fileName };
+      }
+      if (blob.size > MAX_SYNC_BYTES) {
+        return {
+          syncStatus: 'size_limit',
+          fileName,
+          syncError: `Ukuran ${formatMB(blob.size)} melebihi batas ${limitLabel}`
+        };
+      }
+
+      try {
+        showToast('Mengunggah ke Database');
+        const [base64, sha256] = await Promise.all([blobToBase64(blob), computeSha256(blob)]);
+        const requestId = makeId('req');
+        const corrId = correlationId || makeId('corr');
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 25000);
+
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            action,
+            userName,
+            fileName,
+            mimeType: blob.type || 'application/octet-stream',
+            base64,
+            sha256,
+            requestId,
+            correlationId: corrId
+          })
+        });
+        clearTimeout(timer);
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} ${res.statusText}`);
+        }
+
+        const rawText = await res.text();
+        let json;
+        try {
+          json = JSON.parse(rawText);
+        } catch {
+          throw new Error('Respons Database bukan JSON valid (kemungkinan HTML error/izin akses)');
+        }
+
+        if (json.status !== 'success') {
+          throw new Error(json.message || 'Database mengembalikan status gagal');
+        }
+        return {
+          syncStatus: 'ok',
+          fileName: json.fileName || fileName,
+          driveUrl: json.fileUrl || ''
+        };
+      } catch (err) {
+        return {
+          syncStatus: 'error',
+          fileName,
+          syncError: err.name === 'AbortError' ? 'Timeout koneksi' : (err.message || 'Gagal fetch/CORS')
+        };
+      }
+    }
+
+    // 1. KONVERSI FOTO
+    async function processImage() {
+      try {
+        const file = document.getElementById('imgInput').files[0];
+        if (!file) return notifyError('Pilih foto terlebih dahulu!');
+        if (!file.type.startsWith('image/')) return notifyError('File yang dipilih bukan gambar!');
+
+        setProgress(15, 'Memuat foto...');
+        const format = document.getElementById('imgFormat').value;
+        const orientMode = document.getElementById('imgOrientation').value;
+        const quality = parseInt(document.getElementById('imgQuality').value) / 100;
+        const targetKB = parseFloat(document.getElementById('imgTargetKB').value);
+
+        const img = await loadImageSafe(file);
+        imgSourceMeta = { width: img.width, height: img.height, size: file.size };
+        const origKB = (file.size / 1024).toFixed(1);
+        const orient = resolveOrientation(orientMode, img.width, img.height);
+        const { width: w, height: h } = computeTargetImageDimensions();
+
+        setProgress(50, 'Merender & menyesuaikan ukuran...');
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const fitted = await fitCanvasToTargetKB(canvas, format, targetKB, quality);
+        const ext = format === 'image/png' ? '.png' : '.jpg';
+        const outName = getSafeName('imgCustomName', file.name + '_' + orient, ext);
+
+        setProgress(80, 'Mengunggah ke Database');
+        const sync = await trySyncToDrive(fitted.blob, outName, 'save');
+        hideProgress();
+
+        const notes = [];
+        if (format === 'image/png' && fitted.downscaled) {
+          notes.push(`Target ${targetKB} KB pada PNG menyebabkan dimensi otomatis diturunkan dari ${img.width}×${img.height} ke ${fitted.width}×${fitted.height} px.`);
+        }
+        if (sync.syncStatus === 'size_limit') {
+          notes.push(`File hasil (${formatMB(fitted.blob.size)}) melebihi batas sinkronisasi Apps Script (${limitLabel}).`);
+        }
+
+        renderResultBox(
+          `Konversi foto selesai (Asli: ${img.width}×${img.height}, ${origKB} KB → Hasil: ${fitted.width}×${fitted.height}, ${(fitted.blob.size / 1024).toFixed(1)} KB)`,
+          [{
+            fileName: sync.fileName,
+            blob: fitted.blob,
+            driveUrl: sync.driveUrl,
+            sizeKB: (fitted.blob.size / 1024).toFixed(1),
+            meta: `${fitted.width}×${fitted.height} px (${orient})`,
+            syncStatus: sync.syncStatus,
+            syncError: sync.syncError
+          }],
+          notes,
+          sanitizeBaseName(document.getElementById('imgCustomName')?.value, file.name)
+        );
+      } catch (e) {
+        hideProgress();
+        notifyError(e.message);
+      }
+    }
+
+    // 2. KONVERSI DOKUMEN
+    async function processDocument() {
+      try {
+        const file = document.getElementById('docInput').files[0];
+        if (!file) return notifyError('Pilih dokumen terlebih dahulu!');
+        const mode = document.getElementById('docMode').value;
+        const lowerName = file.name.toLowerCase();
+
+        if (mode === 'pdf_to_png' || mode === 'pdf_to_jpg') {
+          if (!isPdfFile(file)) {
+            return notifyError('Mode ini hanya menerima file PDF.');
+          }
+          const scale = parseFloat(document.getElementById('docScale').value) || 2.0;
+          const quality = (parseInt(document.getElementById('docQuality').value) || 92) / 100;
+          const targetKB = parseFloat(document.getElementById('docTargetKB').value);
+          const mime = mode === 'pdf_to_png' ? 'image/png' : 'image/jpeg';
+          const ext = mode === 'pdf_to_png' ? '.png' : '.jpg';
+
+          let pdf;
+          try {
+            pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          } catch (err) {
+            throw classifyPdfError(err);
+          }
+          const results = [];
+          const notes = [];
+          const corrId = makeId('doc');
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            setProgress((i / pdf.numPages) * 100, `Mengonversi halaman ${i}/${pdf.numPages}...`);
+            const page = await pdf.getPage(i);
+            const vp = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = vp.width; canvas.height = vp.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+            const fitted = await fitCanvasToTargetKB(canvas, mime, targetKB, quality);
+            const outName = getSafeName('docCustomName', file.name, `_hal_${i}${ext}`);
+            const sync = await trySyncToDrive(fitted.blob, outName, 'save', corrId);
+            if (sync.syncStatus === 'size_limit') {
+              notes.push(`Halaman ${i} (${formatMB(fitted.blob.size)}) melebihi batas sync ${limitLabel}.`);
+            }
+            results.push({
+              fileName: sync.fileName,
+              blob: fitted.blob,
+              driveUrl: sync.driveUrl,
+              sizeKB: (fitted.blob.size / 1024).toFixed(1),
+              meta: `${fitted.width}×${fitted.height} px`,
+              syncStatus: sync.syncStatus,
+              syncError: sync.syncError
+            });
+            await yieldUI();
+          }
+          hideProgress();
+          const zipBase = sanitizeBaseName(document.getElementById('docCustomName')?.value, file.name + `_${ext.slice(1)}`);
+          renderResultBox(`Berhasil konversi ${pdf.numPages} halaman ke gambar:`, results, notes, zipBase);
+        } else {
+          if (mode === 'word_to_excel' && !lowerName.endsWith('.docx') && !lowerName.endsWith('.doc')) {
+            return notifyError('Mode Word ke Excel membutuhkan file .doc atau .docx.');
+          }
+          if ((mode === 'pdf_to_word' || mode === 'pdf_to_excel') && !isPdfFile(file)) {
+            return notifyError('Mode ini membutuhkan file .pdf.');
+          }
+          const userName = (document.getElementById('userNameInput')?.value || '').trim();
+          if (!userName) {
+            return notifyError('Isi "Nama Anda" terlebih dahulu karena konversi Office memerlukan Database.');
+          }
+          if (file.size > MAX_SYNC_BYTES) {
+            return notifyError(`Ukuran file (${formatMB(file.size)}) melebihi batas sync Apps Script (${limitLabel}).`);
+          }
+          setProgress(50, 'Mengunggah ke Database');
+          const ext = mode === 'pdf_to_word' ? '.docx' : '.xlsx';
+          const targetName = getSafeName('docCustomName', file.name, ext);
+          const sync = await trySyncToDrive(file, targetName, mode);
+          hideProgress();
+
+          if (sync.syncStatus === 'ok') {
+            renderResultBox('Konversi Office berhasil di Database:', [
+              { fileName: sync.fileName, blob: null, driveUrl: sync.driveUrl, syncStatus: 'ok' }
+            ]);
+          } else {
+            notifyError(`Konversi Office gagal di backend Database: ${sync.syncError || 'Endpoint tidak merespons'}. Mode PDF ke PNG/JPG tetap dapat digunakan secara lokal.`);
+          }
+        }
+      } catch (e) {
+        hideProgress();
+        notifyError(e.message);
+      }
+    }
+
+    // 3. KOMPRES PDF
     async function compressPDF() {
       try {
         const file = document.getElementById('compressInput').files[0];
-        if (!file) return alert('Pilih file PDF terlebih dahulu!');
+        if (!file) return notifyError('Pilih file PDF terlebih dahulu!');
+        if (!isPdfFile(file)) return notifyError('File yang dipilih bukan PDF yang valid.');
+        const origKB = file.size / 1024;
         const manualQuality = parseInt(document.getElementById('compQuality').value) / 100;
         const targetKB = parseFloat(document.getElementById('compTargetKB').value);
         const scale = parseFloat(document.getElementById('compScale').value);
 
-        setStatus('Sedang mengompres PDF agar ukuran pas & kualitas tetap tajam...');
-        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-        const canvases = [];
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const vp = page.getViewport({ scale });
-          const canvas = document.createElement('canvas');
-          canvas.width = vp.width; canvas.height = vp.height;
-          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-          canvases.push({ canvas, width: vp.width, height: vp.height });
+        const notes = [];
+        if (targetKB && targetKB > 0 && origKB <= targetKB) {
+          notes.push(`Ukuran asli (${origKB.toFixed(1)} KB) sudah di bawah target ${targetKB} KB.`);
         }
 
+        const rawBuf = await file.arrayBuffer();
+        let pdfMeta;
+        try {
+          pdfMeta = await pdfjsLib.getDocument({ data: rawBuf.slice(0) }).promise;
+        } catch (err) {
+          throw classifyPdfError(err);
+        }
+        const totalPages = pdfMeta.numPages;
+
+        setStatus('Sedang merender halaman PDF...');
         let outBlob;
+
         if (targetKB && targetKB > 0) {
+          const canvases = await renderPdfToCanvases(rawBuf.slice(0), scale, (cur, tot) => {
+            setProgress((cur / tot) * 55, `Merender halaman ${cur}/${tot}...`);
+          });
           let minQ = 0.12, maxQ = 0.95, bestBlob = null;
           for (let iter = 0; iter < 8; iter++) {
+            setProgress(55 + ((iter + 1) / 8) * 25, `Mencari kualitas terbaik (iterasi ${iter + 1}/8)...`);
             const midQ = (minQ + maxQ) / 2;
             const testBlob = await buildCompressedPdf(canvases, midQ);
             if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
             else { maxQ = midQ; }
+            await yieldUI();
           }
           outBlob = bestBlob || await buildCompressedPdf(canvases, 0.12);
+          if (!bestBlob && (outBlob.size / 1024) > targetKB) {
+            notes.push(`Target ${targetKB} KB tidak tercapai pada skala ${scale}x; hasil terbaik ${(outBlob.size / 1024).toFixed(1)} KB tetap disediakan.`);
+          }
         } else {
-          outBlob = await buildCompressedPdf(canvases, manualQuality);
+          const newPdf = await PDFLib.PDFDocument.create();
+          const chunkSize = 8;
+          for (let start = 1; start <= totalPages; start += chunkSize) {
+            const end = Math.min(totalPages, start + chunkSize - 1);
+            const chunkCanvases = [];
+            for (let i = start; i <= end; i++) {
+              setProgress((i / totalPages) * 80, `Merender & mengompres halaman ${i}/${totalPages}...`);
+              const page = await pdfMeta.getPage(i);
+              const vp = page.getViewport({ scale });
+              const canvas = document.createElement('canvas');
+              canvas.width = vp.width; canvas.height = vp.height;
+              await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+              chunkCanvases.push({ canvas, width: vp.width, height: vp.height });
+              await yieldUI();
+            }
+            for (const item of chunkCanvases) {
+              const jpgBlob = await new Promise(r => item.canvas.toBlob(r, 'image/jpeg', manualQuality));
+              const jpgImg = await newPdf.embedJpg(await jpgBlob.arrayBuffer());
+              const newPage = newPdf.addPage([item.width, item.height]);
+              newPage.drawImage(jpgImg, { x: 0, y: 0, width: item.width, height: item.height });
+            }
+          }
+          outBlob = new Blob([await newPdf.save()], { type: 'application/pdf' });
+        }
+
+        const outKB = outBlob.size / 1024;
+        if (outKB > origKB) {
+          notes.push(`Hasil raster (${outKB.toFixed(1)} KB) lebih besar dari ukuran asli (${origKB.toFixed(1)} KB). Hal ini umum pada PDF berbasis teks/vektor.`);
         }
 
         const outName = getSafeName('compCustomName', file.name + '_compressed', '.pdf');
-        const drive = await sendToDrive(outBlob, outName, 'save');
-        renderResultBox('Kompres PDF berhasil & tersimpan ke Google Drive:', [
-          { fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) }
-        ]);
-      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+        setProgress(90, 'Mengunggah ke Database');
+        const sync = await trySyncToDrive(outBlob, outName, 'save');
+        if (sync.syncStatus === 'size_limit') {
+          notes.push(`File hasil (${formatMB(outBlob.size)}) melebihi batas sinkronisasi Apps Script (${limitLabel}).`);
+        }
+        hideProgress();
+
+        renderResultBox(
+          `Kompres PDF selesai (Asli: ${origKB.toFixed(1)} KB → Hasil: ${outKB.toFixed(1)} KB):`,
+          [{ fileName: sync.fileName, blob: outBlob, driveUrl: sync.driveUrl, sizeKB: outKB.toFixed(1), syncStatus: sync.syncStatus, syncError: sync.syncError }],
+          notes,
+          sanitizeBaseName(document.getElementById('compCustomName')?.value, file.name + '_compressed')
+        );
+      } catch (e) {
+        hideProgress();
+        notifyError(e.message);
+      }
     }
 
     // 4. PEMISAH PDF
@@ -1188,6 +1901,7 @@
 
     function updateRangeFromSelection() {
       const sorted = Array.from(selectedPages).sort((a, b) => a - b);
+      document.getElementById('splitRangeError').classList.add('hidden');
       if (sorted.length === 0) { document.getElementById('splitRange').value = ''; return; }
       let ranges = [], start = sorted[0], end = sorted[0];
       for (let i = 1; i < sorted.length; i++) {
@@ -1198,16 +1912,46 @@
       document.getElementById('splitRange').value = ranges.join(',');
     }
 
+    function parseAndValidateRange(text, maxPages) {
+      const errEl = document.getElementById('splitRangeError');
+      const trimmed = (text || '').trim();
+      if (!trimmed) {
+        return { pages: new Set(), error: 'Rentang halaman tidak boleh kosong.' };
+      }
+      const pages = new Set();
+      const parts = trimmed.split(',');
+      for (const rawPart of parts) {
+        const part = rawPart.trim();
+        if (!part) continue;
+        if (part.includes('-')) {
+          const [sStr, eStr] = part.split('-').map(x => x.trim());
+          const s = parseInt(sStr, 10), e = parseInt(eStr, 10);
+          if (isNaN(s) || isNaN(e)) return { pages: new Set(), error: `Format rentang "${part}" tidak valid.` };
+          if (s > e) return { pages: new Set(), error: `Rentang "${part}" terbalik (mulai harus ≤ akhir).` };
+          if (s < 1 || e > maxPages) return { pages: new Set(), error: `Rentang "${part}" di luar batas halaman 1–${maxPages}.` };
+          for (let p = s; p <= e; p++) pages.add(p);
+        } else {
+          const p = parseInt(part, 10);
+          if (isNaN(p) || p < 1 || p > maxPages) return { pages: new Set(), error: `Halaman "${part}" tidak valid (1–${maxPages}).` };
+          pages.add(p);
+        }
+      }
+      if (pages.size === 0) return { pages: new Set(), error: 'Tidak ada halaman valid yang dipilih.' };
+      errEl.classList.add('hidden');
+      return { pages, error: null };
+    }
+
     function syncRangeToSelection() {
       if (!splitTotalPages) return;
       const text = document.getElementById('splitRange').value;
-      selectedPages.clear();
-      text.split(',').forEach(part => {
-        const [s, e] = part.trim().split('-').map(n => parseInt(n));
-        if (!isNaN(s) && !isNaN(e)) {
-          for (let p = s; p <= Math.min(e, splitTotalPages); p++) if (p >= 1) selectedPages.add(p);
-        } else if (!isNaN(s) && s >= 1 && s <= splitTotalPages) { selectedPages.add(s); }
-      });
+      const errEl = document.getElementById('splitRangeError');
+      const { pages, error } = parseAndValidateRange(text, splitTotalPages);
+      if (error) {
+        errEl.textContent = error;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      selectedPages = pages;
       updateGridChecks();
     }
 
@@ -1223,10 +1967,21 @@
     async function loadSplitPreview() {
       const file = document.getElementById('splitInput').files[0];
       if (!file) return;
+      if (!isPdfFile(file)) {
+        document.getElementById('splitInput').value = '';
+        return notifyError('Hanya file PDF (.pdf) yang didukung pada Pemisah PDF.');
+      }
       const grid = document.getElementById('splitPreviewGrid');
       grid.innerHTML = '<div class="col-span-full text-center py-10 text-sm text-slate-500">Memuat pratinjau halaman...</div>';
 
-      splitPdfDoc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      try {
+        splitPdfDoc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      } catch (err) {
+        splitPdfDoc = null;
+        splitTotalPages = 0;
+        grid.innerHTML = '<div class="col-span-full text-center text-red-500 text-sm py-12">Gagal memuat pratinjau PDF.</div>';
+        return notifyError(classifyPdfError(err).message);
+      }
       splitTotalPages = splitPdfDoc.numPages;
       document.getElementById('splitPageInfo').textContent = `Total: ${splitTotalPages} halaman`;
 
@@ -1258,93 +2013,183 @@
         label.textContent = i;
         card.append(badge, canvas, label);
         grid.appendChild(card);
+        await yieldUI();
       }
       updateRangeFromSelection();
+    }
+
+    async function buildSubsetPdf(srcPdf, pageIndices) {
+      const doc = await PDFLib.PDFDocument.create();
+      const copied = await doc.copyPages(srcPdf, pageIndices);
+      copied.forEach(p => doc.addPage(p));
+      return new Blob([await doc.save()], { type: 'application/pdf' });
     }
 
     async function splitPDF() {
       try {
         const file = document.getElementById('splitInput').files[0];
-        if (!file) return alert('Pilih file PDF terlebih dahulu!');
-        const srcPdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+        if (!file) return notifyError('Pilih file PDF terlebih dahulu!');
+        if (!isPdfFile(file)) return notifyError('File yang dipilih bukan PDF yang valid.');
+        let srcPdf;
+        try {
+          srcPdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+        } catch (err) {
+          throw classifyPdfError(err);
+        }
         const mergeOutput = document.getElementById('splitMergeCheckbox').checked;
         const targetKB = parseFloat(document.getElementById('splitTargetKB').value);
+        const corrId = makeId('split');
+        const notes = [];
+        const zipBase = sanitizeBaseName(document.getElementById('splitCustomName')?.value, file.name + '_split');
 
         if (splitSubMode === 'size') {
           const maxKB = parseFloat(document.getElementById('splitMaxKB').value) || 500;
-          let part = 1, currentPdf = await PDFLib.PDFDocument.create(), results = [];
-          for (let i = 0; i < srcPdf.getPageCount(); i++) {
-            const [copied] = await currentPdf.copyPages(srcPdf, [i]);
-            currentPdf.addPage(copied);
-            if ((await currentPdf.save()).byteLength / 1024 > maxKB && currentPdf.getPageCount() > 1) {
-              currentPdf.removePage(currentPdf.getPageCount() - 1);
-              let outBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
-              outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, 1.8);
-              const outName = getSafeName('splitCustomName', file.name, `_part${part++}.pdf`);
-              const d = await sendToDrive(outBlob, outName, 'save');
-              results.push({ fileName: d.fileName, blob: outBlob, driveUrl: d.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) });
-              currentPdf = await PDFLib.PDFDocument.create();
-              const [retry] = await currentPdf.copyPages(srcPdf, [i]);
-              currentPdf.addPage(retry);
+          const total = srcPdf.getPageCount();
+
+          const pageSizesKB = [];
+          for (let i = 0; i < total; i++) {
+            setProgress(((i + 1) / total) * 35, `Mengukur halaman ${i + 1}/${total}...`);
+            const singleBlob = await buildSubsetPdf(srcPdf, [i]);
+            pageSizesKB.push(singleBlob.size / 1024);
+            await yieldUI();
+          }
+
+          const groups = [];
+          let curGroup = [], curSum = 0;
+          for (let i = 0; i < total; i++) {
+            if (curGroup.length > 0 && curSum + pageSizesKB[i] > maxKB) {
+              groups.push(curGroup);
+              curGroup = [i];
+              curSum = pageSizesKB[i];
+            } else {
+              curGroup.push(i);
+              curSum += pageSizesKB[i];
             }
           }
-          let lastBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
-          lastBlob = await optimizePdfBlobToTargetKB(lastBlob, targetKB, 1.8);
-          const lastName = getSafeName('splitCustomName', file.name, `_part${part}.pdf`);
-          const d = await sendToDrive(lastBlob, lastName, 'save');
-          results.push({ fileName: d.fileName, blob: lastBlob, driveUrl: d.fileUrl, sizeKB: (lastBlob.size / 1024).toFixed(1) });
-          renderResultBox('PDF berhasil dipecah berdasarkan ukuran:', results);
+          if (curGroup.length > 0) groups.push(curGroup);
+
+          const results = [];
+          for (let g = 0; g < groups.length; g++) {
+            setProgress(35 + ((g + 1) / groups.length) * 60, `Menyusun pecahan ${g + 1}/${groups.length}...`);
+            let outBlob = await buildSubsetPdf(srcPdf, groups[g]);
+            if (targetKB) {
+              const opt = await optimizePdfBlobToTargetKB(outBlob, targetKB);
+              outBlob = opt.blob;
+              if (!opt.reachedTarget) notes.push(`Pecahan part${g + 1} belum mencapai target ${targetKB} KB.`);
+            }
+            const outName = getSafeName('splitCustomName', file.name, `_part${g + 1}.pdf`);
+            const sync = await trySyncToDrive(outBlob, outName, 'save', corrId);
+            if (sync.syncStatus === 'size_limit') {
+              notes.push(`Pecahan part${g + 1} (${formatMB(outBlob.size)}) melebihi batas sync ${limitLabel}.`);
+            }
+            results.push({ fileName: sync.fileName, blob: outBlob, driveUrl: sync.driveUrl, sizeKB: (outBlob.size / 1024).toFixed(1), syncStatus: sync.syncStatus, syncError: sync.syncError });
+            await yieldUI();
+          }
+
+          hideProgress();
+          renderResultBox('PDF berhasil dipecah berdasarkan ukuran:', results, notes, zipBase);
           return;
         }
 
-        const indices = Array.from(selectedPages).sort((a, b) => a - b).map(p => p - 1);
-        if (indices.length === 0) return alert('Pilih minimal 1 halaman!');
+        const { pages, error } = parseAndValidateRange(document.getElementById('splitRange').value, srcPdf.getPageCount());
+        if (error) return notifyError(error);
+        const indices = Array.from(pages).sort((a, b) => a - b).map(p => p - 1);
 
         if (mergeOutput) {
-          const newPdf = await PDFLib.PDFDocument.create();
-          (await newPdf.copyPages(srcPdf, indices)).forEach(p => newPdf.addPage(p));
-          let outBlob = new Blob([await newPdf.save()], { type: 'application/pdf' });
-          outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, 1.8);
+          setProgress(50, 'Membangun PDF hasil pemisahan...');
+          let outBlob = await buildSubsetPdf(srcPdf, indices);
+          if (targetKB) {
+            const opt = await optimizePdfBlobToTargetKB(outBlob, targetKB);
+            outBlob = opt.blob;
+            if (!opt.reachedTarget) notes.push(`Target ${targetKB} KB tidak tercapai; hasil terbaik tetap disediakan.`);
+          }
           const outName = getSafeName('splitCustomName', file.name + '_split', '.pdf');
-          const drive = await sendToDrive(outBlob, outName, 'save');
-          renderResultBox('PDF berhasil dipisah & tersimpan ke Google Drive:', [
-            { fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) }
-          ]);
+          const sync = await trySyncToDrive(outBlob, outName, 'save', corrId);
+          if (sync.syncStatus === 'size_limit') {
+            notes.push(`File hasil (${formatMB(outBlob.size)}) melebihi batas sync ${limitLabel}.`);
+          }
+          hideProgress();
+          renderResultBox('PDF berhasil dipisah:', [{
+            fileName: sync.fileName, blob: outBlob, driveUrl: sync.driveUrl,
+            sizeKB: (outBlob.size / 1024).toFixed(1), syncStatus: sync.syncStatus, syncError: sync.syncError
+          }], notes, zipBase);
         } else {
           const results = [];
-          for (const idx of indices) {
-            const singlePdf = await PDFLib.PDFDocument.create();
-            const [p] = await singlePdf.copyPages(srcPdf, [idx]);
-            singlePdf.addPage(p);
-            let outBlob = new Blob([await singlePdf.save()], { type: 'application/pdf' });
-            outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, 1.8);
+          for (let i = 0; i < indices.length; i++) {
+            const idx = indices[i];
+            setProgress(((i + 1) / indices.length) * 100, `Memisahkan halaman ${idx + 1}...`);
+            let outBlob = await buildSubsetPdf(srcPdf, [idx]);
+            if (targetKB) {
+              const opt = await optimizePdfBlobToTargetKB(outBlob, targetKB);
+              outBlob = opt.blob;
+              if (!opt.reachedTarget) notes.push(`Halaman ${idx + 1} belum mencapai target ${targetKB} KB.`);
+            }
             const outName = getSafeName('splitCustomName', file.name, `_hal_${idx + 1}.pdf`);
-            const drive = await sendToDrive(outBlob, outName, 'save');
-            results.push({ fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) });
+            const sync = await trySyncToDrive(outBlob, outName, 'save', corrId);
+            if (sync.syncStatus === 'size_limit') {
+              notes.push(`Halaman ${idx + 1} (${formatMB(outBlob.size)}) melebihi batas sync ${limitLabel}.`);
+            }
+            results.push({
+              fileName: sync.fileName, blob: outBlob, driveUrl: sync.driveUrl,
+              sizeKB: (outBlob.size / 1024).toFixed(1), syncStatus: sync.syncStatus, syncError: sync.syncError
+            });
+            await yieldUI();
           }
-          renderResultBox(`Berhasil dipisah menjadi ${indices.length} file:`, results);
+          hideProgress();
+          renderResultBox(`Berhasil dipisah menjadi ${indices.length} file:`, results, notes, zipBase);
         }
-      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+      } catch (e) {
+        hideProgress();
+        notifyError(e.message);
+      }
     }
 
     // 5. GABUNG PDF
     async function addMergeFiles(fileList) {
       if (!fileList || fileList.length === 0) return;
+      const rejected = [];
+      let added = 0;
+
       for (const file of fileList) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
-        const page = await pdf.getPage(1);
-        const vp = page.getViewport({ scale: 0.35 });
-        const canvas = document.createElement('canvas');
-        canvas.width = vp.width; canvas.height = vp.height;
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-        mergeItems.push({
-          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          file, bytes, thumbUrl: canvas.toDataURL('image/jpeg', 0.8)
-        });
+        if (!isPdfFile(file)) {
+          rejected.push(file.name || 'file tanpa nama');
+          continue;
+        }
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+          const page = await pdf.getPage(1);
+          const vp = page.getViewport({ scale: 0.35 });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width; canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          mergeItems.push({
+            id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            file, bytes, thumbUrl: canvas.toDataURL('image/jpeg', 0.8)
+          });
+          added++;
+        } catch (err) {
+          const classified = classifyPdfError(err, 'PDF rusak');
+          rejected.push(`${file.name || 'PDF'} (${classified.message})`);
+        }
       }
+
       renderMergeGrid();
       document.getElementById('mergeInput').value = '';
+
+      if (rejected.length > 0) {
+        const msg = `Diabaikan: ${rejected.join('; ')}`;
+        showToast(msg);
+        if (added === 0) setStatus('Gagal: ' + escapeHtml(msg), true);
+      }
+    }
+
+    function moveMergeItem(index, delta) {
+      const targetIndex = index + delta;
+      if (index < 0 || targetIndex < 0 || targetIndex >= mergeItems.length) return;
+      const [moved] = mergeItems.splice(index, 1);
+      mergeItems.splice(targetIndex, 0, moved);
+      renderMergeGrid();
     }
 
     function sortMergeFiles() {
@@ -1366,7 +2211,7 @@
 
       if (mergeItems.length === 0) {
         grid.innerHTML = `<div onclick="document.getElementById('mergeInput').click()" class="col-span-full text-center text-slate-500 text-sm py-20 border-2 border-dashed border-slate-300 rounded-xl bg-white cursor-pointer hover:border-red-400 transition">
-          Klik untuk memilih 2 atau lebih file PDF, lalu seret kartu untuk mengatur urutan
+          Klik untuk memilih 2 atau lebih file PDF, lalu seret kartu atau gunakan tombol ↑/↓ untuk mengatur urutan
         </div>`;
         return;
       }
@@ -1400,7 +2245,7 @@
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-xs opacity-0 group-hover:opacity-100 transition flex items-center justify-center';
+        delBtn.className = 'absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-xs opacity-90 sm:opacity-0 group-hover:opacity-100 transition flex items-center justify-center';
         delBtn.textContent = '×';
         delBtn.onclick = (e) => { e.stopPropagation(); removeMergeItem(item.id); };
 
@@ -1413,38 +2258,79 @@
         title.title = item.file.name;
         title.textContent = item.file.name;
 
-        card.append(orderTag, delBtn, img, title);
+        const moveRow = document.createElement('div');
+        moveRow.className = 'mt-2 w-full flex items-center justify-center gap-1.5';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.disabled = idx === 0;
+        upBtn.setAttribute('aria-label', 'Geser ke atas');
+        upBtn.className = 'flex-1 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-xs font-bold text-slate-700 disabled:opacity-35 disabled:pointer-events-none';
+        upBtn.textContent = '↑';
+        upBtn.onclick = (e) => { e.stopPropagation(); moveMergeItem(idx, -1); };
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.disabled = idx === mergeItems.length - 1;
+        downBtn.setAttribute('aria-label', 'Geser ke bawah');
+        downBtn.className = 'flex-1 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-xs font-bold text-slate-700 disabled:opacity-35 disabled:pointer-events-none';
+        downBtn.textContent = '↓';
+        downBtn.onclick = (e) => { e.stopPropagation(); moveMergeItem(idx, 1); };
+
+        moveRow.append(upBtn, downBtn);
+        card.append(orderTag, delBtn, img, title, moveRow);
         grid.appendChild(card);
       });
     }
 
     async function mergePDF() {
       try {
-        if (mergeItems.length < 2) return alert('Pilih minimal 2 file PDF!');
+        if (mergeItems.length < 2) return notifyError('Pilih minimal 2 file PDF!');
         const targetKB = parseFloat(document.getElementById('mergeTargetKB').value);
-        const hdScale = parseFloat(document.getElementById('mergeHdScale').value) || 2.5;
+        const notes = [];
 
+        setProgress(15, 'Menggabungkan file PDF...');
         const merged = await PDFLib.PDFDocument.create();
-        for (const item of mergeItems) {
-          const pdf = await PDFLib.PDFDocument.load(item.bytes.slice());
+        for (let i = 0; i < mergeItems.length; i++) {
+          let pdf;
+          try {
+            pdf = await PDFLib.PDFDocument.load(mergeItems[i].bytes.slice());
+          } catch (err) {
+            throw classifyPdfError(err, `Gagal memuat "${mergeItems[i].file.name}".`);
+          }
           (await merged.copyPages(pdf, pdf.getPageIndices())).forEach(p => merged.addPage(p));
+          setProgress(15 + ((i + 1) / mergeItems.length) * 35, `Menggabungkan file ${i + 1}/${mergeItems.length}...`);
+          await yieldUI();
         }
         let outBlob = new Blob([await merged.save()], { type: 'application/pdf' });
 
         if (targetKB && targetKB > 0 && (outBlob.size / 1024) > targetKB) {
-          setStatus(`Mengoptimalkan gabungan PDF ke target ±${targetKB} KB (HD ${hdScale}x)...`);
-          outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, hdScale);
+          const opt = await optimizePdfBlobToTargetKB(outBlob, targetKB, [1.5, 1.2, 1.0]);
+          outBlob = opt.blob;
+          if (!opt.reachedTarget) {
+            notes.push(`Target ${targetKB} KB tidak tercapai; hasil terbaik ${(outBlob.size / 1024).toFixed(1)} KB tetap disediakan.`);
+          }
         }
 
         const outName = getSafeName('mergeCustomName', 'gabungan_' + Date.now(), '.pdf');
-        const drive = await sendToDrive(outBlob, outName, 'save');
-        renderResultBox(`Berhasil menggabungkan ${mergeItems.length} PDF:`, [
-          { fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) }
-        ]);
-      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+        setProgress(90, 'Mengunggah ke Database');
+        const sync = await trySyncToDrive(outBlob, outName, 'save');
+        if (sync.syncStatus === 'size_limit') {
+          notes.push(`File gabungan (${formatMB(outBlob.size)}) melebihi batas sinkronisasi Apps Script (${limitLabel}).`);
+        }
+        hideProgress();
+
+        renderResultBox(`Berhasil menggabungkan ${mergeItems.length} PDF:`, [{
+          fileName: sync.fileName, blob: outBlob, driveUrl: sync.driveUrl,
+          sizeKB: (outBlob.size / 1024).toFixed(1), syncStatus: sync.syncStatus, syncError: sync.syncError
+        }], notes, sanitizeBaseName(document.getElementById('mergeCustomName')?.value, 'gabungan_pdf'));
+      } catch (e) {
+        hideProgress();
+        notifyError(e.message);
+      }
     }
 
-    // 6. JERNIHKAN FOTO (4K) & VIDEO (8K)
+    // 6. JERNIHKAN FOTO (4K) & VIDEO (WebM)
     function applySharpen(ctx, w, h, amount) {
       if (amount <= 0) return;
       const src = ctx.getImageData(0, 0, w, h);
@@ -1463,6 +2349,12 @@
       ctx.putImageData(dst, 0, 0);
     }
 
+    function cancelVideoRecording() {
+      if (activeVideoSession && typeof activeVideoSession.cancel === 'function') {
+        activeVideoSession.cancel();
+      }
+    }
+
     async function processEnhance() {
       try {
         const mode = document.getElementById('enhMode').value;
@@ -1473,20 +2365,21 @@
         if (mode === 'photo4k') {
           const orientMode = document.getElementById('enhOrientation').value;
           const file = document.getElementById('enhInput').files[0];
-          if (!file) return alert('Pilih foto terlebih dahulu!');
+          if (!file) return notifyError('Pilih foto terlebih dahulu!');
+          if (!file.type.startsWith('image/')) return notifyError('File yang dipilih bukan gambar!');
           const targetKB = parseFloat(document.getElementById('enhTargetKB').value);
 
-          setStatus('Menjernihkan foto ke resolusi 4K...');
-          const img = new Image();
-          img.src = URL.createObjectURL(file);
-          await new Promise(r => img.onload = r);
-
+          setProgress(20, 'Memuat foto...');
+          const img = await loadImageSafe(file);
           const orient = resolveOrientation(orientMode, img.width, img.height);
           const maxW = orient === 'landscape' ? 3840 : 2160;
           const maxH = orient === 'landscape' ? 2160 : 3840;
           const ratio = Math.min(maxW / img.width, maxH / img.height);
           const w = Math.max(1, Math.round(img.width * ratio));
           const h = Math.max(1, Math.round(img.height * ratio));
+
+          setProgress(55, `Menjernihkan foto (${w}×${h})...`);
+          await yieldUI();
 
           const canvas = document.createElement('canvas');
           canvas.width = w; canvas.height = h;
@@ -1500,108 +2393,273 @@
 
           const photoFmt = document.getElementById('enhPhotoFormat').value || 'image/png';
           const ext = photoFmt === 'image/jpeg' ? '.jpg' : '.png';
-          const blob = await fitCanvasToTargetKB(canvas, photoFmt, targetKB, 0.94);
+          const fitted = await fitCanvasToTargetKB(canvas, photoFmt, targetKB, 0.94);
           const outName = getSafeName('enhCustomName', file.name + `_4K_${orient}`, ext);
-          const drive = await sendToDrive(blob, outName, 'save');
-          renderResultBox(`Foto 4K (${orient}, ${w}×${h}) berhasil & tersimpan ke Google Drive:`, [
-            { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
-          ]);
+
+          setProgress(85, 'Mengunggah ke Database');
+          const sync = await trySyncToDrive(fitted.blob, outName, 'save');
+          const notes = [];
+          if (sync.syncStatus === 'size_limit') {
+            notes.push(`File hasil (${formatMB(fitted.blob.size)}) melebihi batas sync ${limitLabel}.`);
+          }
+          hideProgress();
+
+          renderResultBox(`Foto 4K (${orient}, ${fitted.width}×${fitted.height}) selesai:`, [{
+            fileName: sync.fileName, blob: fitted.blob, driveUrl: sync.driveUrl,
+            sizeKB: (fitted.blob.size / 1024).toFixed(1), syncStatus: sync.syncStatus, syncError: sync.syncError
+          }], notes, sanitizeBaseName(document.getElementById('enhCustomName')?.value, file.name + '_4K'));
         } else {
+          if (typeof MediaRecorder === 'undefined') {
+            throw new Error('Browser ini tidak mendukung perekaman video MediaRecorder.');
+          }
           const orientMode = document.getElementById('enhVideoOrientation').value;
           const file = document.getElementById('enhVideoInput').files[0];
-          if (!file) return alert('Pilih video terlebih dahulu!');
+          if (!file) return notifyError('Pilih video terlebih dahulu!');
+          if (!file.type.startsWith('video/')) return notifyError('File yang dipilih bukan video!');
           const fps = parseInt(document.getElementById('enhFps').value, 10) || 30;
           const targetKB = parseFloat(document.getElementById('enhVideoTargetKB').value);
-          const vFormat = document.getElementById('enhVideoFormat').value || '8k_mp4';
-          const [resPreset, container] = vFormat.split('_');
+          const vFormat = document.getElementById('enhVideoFormat').value || '1080_webm';
+          const [resPreset] = vFormat.split('_');
 
+          const videoUrl = URL.createObjectURL(file);
           const video = document.createElement('video');
-          video.src = URL.createObjectURL(file);
+          video.src = videoUrl;
           video.muted = true;
-          await new Promise(r => video.onloadedmetadata = r);
+          video.playsInline = true;
+          try {
+            await new Promise((resolve, reject) => {
+              video.onloadedmetadata = resolve;
+              video.onerror = () => reject(new Error('Gagal memuat video.'));
+            });
+          } catch (err) {
+            URL.revokeObjectURL(videoUrl);
+            throw err;
+          }
 
           const orient = resolveOrientation(orientMode, video.videoWidth || 16, video.videoHeight || 9);
           const [outW, outH] = getVideoResolution(resPreset, orient);
 
-          setStatus(`Memproses Video ke ${resPreset.toUpperCase()} (${fps} FPS, ${container.toUpperCase()}, mohon tunggu sampai selesai)...`);
+          setProgress(10, `Memproses Video ${resPreset.toUpperCase()} (${fps} FPS, .webm)...`);
           const canvas = document.createElement('canvas');
           canvas.width = outW;
           canvas.height = outH;
           const ctx = canvas.getContext('2d');
 
-          let bitrate = fps >= 60 ? 32000000 : (fps >= 30 ? 22000000 : 18000000);
+          if (typeof canvas.captureStream !== 'function') {
+            URL.revokeObjectURL(videoUrl);
+            throw new Error('Browser ini tidak mendukung canvas.captureStream().');
+          }
+
+          let bitrate = fps >= 60 ? 18000000 : (fps >= 30 ? 12000000 : 8000000);
           if (targetKB && targetKB > 0 && video.duration > 0) {
             bitrate = Math.max(500000, Math.floor((targetKB * 1024 * 8) / video.duration));
           }
 
-          const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-            ? 'video/webm;codecs=vp9'
-            : 'video/webm';
+          const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+          const mimeType = candidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
           const stream = canvas.captureStream(fps);
-          const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate });
-          const chunks = [];
-          recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+          const recorder = mimeType
+            ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate })
+            : new MediaRecorder(stream);
 
-          recorder.start();
-          await video.play();
+          const chunks = [];
+          recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+          let rafId = 0;
+          let recError = null;
+          let cancelled = false;
+          let finishWaiter = null;
+
+          const cancelBtn = document.getElementById('btnCancelVideoRecord');
+          cancelBtn.classList.remove('hidden');
+
+          const cleanupVideoSession = () => {
+            if (rafId) {
+              cancelAnimationFrame(rafId);
+              rafId = 0;
+            }
+            try { video.pause(); } catch {}
+            video.removeAttribute('src');
+            video.load();
+            try {
+              stream.getTracks().forEach(track => track.stop());
+            } catch {}
+            URL.revokeObjectURL(videoUrl);
+            cancelBtn.classList.add('hidden');
+            activeVideoSession = null;
+          };
+
+          const stopRecorderCleanly = async () => {
+            if (recorder.state !== 'inactive') {
+              await new Promise(resolve => {
+                recorder.addEventListener('stop', resolve, { once: true });
+                try { recorder.stop(); } catch { resolve(); }
+              });
+            }
+          };
+
+          activeVideoSession = {
+            cancel: () => {
+              if (cancelled) return;
+              cancelled = true;
+              showToast('Membatalkan rekaman video...');
+              cleanupVideoSession();
+              if (recorder.state !== 'inactive') {
+                try { recorder.stop(); } catch {}
+              }
+              if (finishWaiter) finishWaiter();
+            }
+          };
+
+          recorder.onerror = e => { recError = e.error || new Error('Error saat merekam video.'); };
+
+          recorder.start(250);
+          try {
+            await video.play();
+          } catch {
+            cleanupVideoSession();
+            await stopRecorderCleanly();
+            throw new Error('Browser memblokir pemutaran otomatis video. Coba klik ulang atau gunakan file lain.');
+          }
+
           const drawFrame = () => {
-            if (video.paused || video.ended) return;
+            if (cancelled || video.paused || video.ended) return;
             ctx.filter = `contrast(${contrast}%) brightness(${bright}%) saturate(108%)`;
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            requestAnimationFrame(drawFrame);
+            if (video.duration > 0) {
+              setProgress(10 + (video.currentTime / video.duration) * 75, `Merekam frame WebM (${Math.round(video.currentTime)}s / ${Math.round(video.duration)}s)...`);
+            }
+            rafId = requestAnimationFrame(drawFrame);
           };
           drawFrame();
 
-          await new Promise(r => video.onended = r);
-          video.pause();
-          recorder.stop();
-          await new Promise(r => recorder.onstop = r);
+          await new Promise(resolve => {
+            finishWaiter = resolve;
+            video.addEventListener('ended', resolve, { once: true });
+            video.addEventListener('error', resolve, { once: true });
+          });
 
-          const ext = container === 'mov' ? '.mov' : '.mp4';
-          const blob = new Blob(chunks, { type: 'video/webm' });
-          const outName = getSafeName('enhVideoCustomName', file.name + `_${resPreset.toUpperCase()}_${container}_${fps}fps_${orient}`, ext);
-          const drive = await sendToDrive(blob, outName, 'save');
-          renderResultBox(`Video ${resPreset.toUpperCase()} (${fps} FPS, ${canvas.width}×${canvas.height}) berhasil & tersimpan ke Google Drive:`, [
-            { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
-          ]);
+          cleanupVideoSession();
+          await stopRecorderCleanly();
+
+          if (cancelled) {
+            hideProgress();
+            setStatus('Rekaman video dibatalkan oleh pengguna. Resource kamera/stream &amp; memori telah dibersihkan.', false);
+            showToast('Rekaman video dibatalkan.');
+            return;
+          }
+
+          if (recError) throw recError;
+          if (chunks.length === 0) {
+            throw new Error('Hasil rekaman video kosong (0 byte). Codec WebM mungkin tidak didukung di browser/perangkat ini.');
+          }
+
+          const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+          const outName = getSafeName('enhVideoCustomName', file.name + `_${resPreset.toUpperCase()}_${fps}fps_${orient}`, '.webm');
+          setProgress(90, 'Mengunggah ke Database');
+          const sync = await trySyncToDrive(blob, outName, 'save');
+          const notes = [];
+          if (sync.syncStatus === 'size_limit') {
+            notes.push(`Video hasil (${formatMB(blob.size)}) melebihi batas sync ${limitLabel}.`);
+          }
+          hideProgress();
+
+          renderResultBox(`Video ${resPreset.toUpperCase()} (${fps} FPS, .webm) selesai:`, [{
+            fileName: sync.fileName, blob, driveUrl: sync.driveUrl,
+            sizeKB: (blob.size / 1024).toFixed(1), meta: `${canvas.width}×${canvas.height} · WebM`,
+            syncStatus: sync.syncStatus, syncError: sync.syncError
+          }], notes, sanitizeBaseName(document.getElementById('enhVideoCustomName')?.value, file.name + `_${resPreset}`));
         }
-      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+      } catch (e) {
+        if (activeVideoSession) activeVideoSession.cancel();
+        hideProgress();
+        notifyError(e.message);
+      }
     }
 
     // 7. REMOVE BACKGROUND
+    function toggleBgControlsPanel() {
+      const col = document.getElementById('bgControlsCol');
+      const prevCol = document.getElementById('bgPreviewCol');
+      const btn = document.getElementById('btnToggleBgControls');
+      const hidden = col.classList.toggle('hidden');
+      prevCol.classList.toggle('lg:col-span-8', !hidden);
+      prevCol.classList.toggle('lg:col-span-12', hidden);
+      btn.textContent = hidden ? 'Tampilkan Kontrol' : 'Sembunyikan Kontrol';
+      renderBgCompareOverlay();
+    }
+
     function hexToRgb(hex) {
       const n = parseInt(hex.slice(1), 16);
       return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
     }
 
-    function loadBgPreview() {
-      const file = document.getElementById('bgInput').files[0];
-      if (!file) return;
-      bgFileName = file.name.replace(/\.[^/.]+$/, '') + '_nobg.png';
-      const img = new Image();
-      img.src = URL.createObjectURL(file);
-      img.onload = () => { bgLoadedImg = img; renderBgRemoval(); };
+    function scheduleBgRemoval() {
+      clearTimeout(bgRenderTimer);
+      bgRenderTimer = setTimeout(renderBgRemoval, 80);
+    }
+
+    async function loadBgPreview() {
+      try {
+        const file = document.getElementById('bgInput').files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          document.getElementById('bgInput').value = '';
+          return notifyError('File yang dipilih bukan gambar.');
+        }
+        bgFileName = file.name.replace(/\.[^/.]+$/, '') + '_nobg.png';
+        bgLoadedImg = await loadImageSafe(file);
+        document.getElementById('bgEmptyHint').classList.add('hidden');
+        document.getElementById('bgDimsBadge').textContent = `${bgLoadedImg.width} × ${bgLoadedImg.height} px`;
+        document.getElementById('bgThumbName').textContent = file.name;
+        document.getElementById('bgThumbPlus').classList.add('hidden');
+        const thumb = document.getElementById('bgThumbImg');
+        thumb.src = URL.createObjectURL(file);
+        thumb.classList.remove('hidden');
+        renderBgRemoval();
+      } catch (e) {
+        notifyError(e.message);
+      }
     }
 
     function pickCornerBgColor() {
-      if (!bgLoadedImg) return;
+      if (!bgLoadedImg) return notifyError('Pilih foto terlebih dahulu!');
       const c = document.createElement('canvas');
       c.width = bgLoadedImg.width; c.height = bgLoadedImg.height;
       const ctx = c.getContext('2d');
       ctx.drawImage(bgLoadedImg, 0, 0);
-      const px = ctx.getImageData(2, 2, 1, 1).data;
-      document.getElementById('bgColor').value = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+
+      const samples = [
+        [2, 2],
+        [Math.max(0, c.width - 3), 2],
+        [2, Math.max(0, c.height - 3)],
+        [Math.max(0, c.width - 3), Math.max(0, c.height - 3)]
+      ];
+      let rSum = 0, gSum = 0, bSum = 0;
+      for (const [x, y] of samples) {
+        const px = ctx.getImageData(x, y, 1, 1).data;
+        rSum += px[0]; gSum += px[1]; bSum += px[2];
+      }
+      const rgb = [Math.round(rSum / 4), Math.round(gSum / 4), Math.round(bSum / 4)];
+      document.getElementById('bgColor').value = '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
       renderBgRemoval();
     }
 
-    function renderBgRemoval() {
+    function renderBgCanvas(targetCanvas, maxSide = 0) {
       if (!bgLoadedImg) return;
-      const canvas = document.getElementById('bgCanvas');
-      canvas.width = bgLoadedImg.width; canvas.height = bgLoadedImg.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(bgLoadedImg, 0, 0);
+      let w = bgLoadedImg.width;
+      let h = bgLoadedImg.height;
+      if (maxSide > 0 && Math.max(w, h) > maxSide) {
+        const ratio = maxSide / Math.max(w, h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+      }
+      targetCanvas.width = w;
+      targetCanvas.height = h;
+      const ctx = targetCanvas.getContext('2d');
+      ctx.drawImage(bgLoadedImg, 0, 0, w, h);
 
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, w, h);
       const d = imgData.data;
       const target = hexToRgb(document.getElementById('bgColor').value);
       const tol = parseFloat(document.getElementById('bgTolerance').value);
@@ -1615,18 +2673,72 @@
       ctx.putImageData(imgData, 0, 0);
     }
 
+    function renderBgCompareOverlay() {
+      const pct = parseInt(document.getElementById('bgCompareSlider').value, 10) || 100;
+      document.getElementById('bgCompareVal').textContent = pct + '%';
+      const overlay = document.getElementById('bgOriginalOverlay');
+      const mainCanvas = document.getElementById('bgCanvas');
+      const label = document.getElementById('bgActiveLabel');
+
+      if (!bgLoadedImg || pct >= 100) {
+        overlay.classList.add('hidden');
+        label.textContent = 'Pratinjau Transparan';
+        return;
+      }
+
+      const rect = mainCanvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      overlay.width = mainCanvas.width;
+      overlay.height = mainCanvas.height;
+      overlay.style.width = rect.width + 'px';
+      overlay.style.height = rect.height + 'px';
+      const octx = overlay.getContext('2d');
+      octx.clearRect(0, 0, overlay.width, overlay.height);
+      octx.drawImage(bgLoadedImg, 0, 0, overlay.width, overlay.height);
+
+      const splitPct = 100 - pct;
+      overlay.style.clipPath = `inset(0 ${splitPct}% 0 0)`;
+      overlay.classList.remove('hidden');
+      label.textContent = `Before / After (${pct}% transparan)`;
+    }
+
+    function renderBgRemoval() {
+      if (!bgLoadedImg) return;
+      renderBgCanvas(document.getElementById('bgCanvas'), 1200);
+      requestAnimationFrame(renderBgCompareOverlay);
+    }
+
     async function saveBgRemoved() {
       try {
-        if (!bgLoadedImg) return alert('Pilih foto terlebih dahulu!');
-        const canvas = document.getElementById('bgCanvas');
+        if (!bgLoadedImg) return notifyError('Pilih foto terlebih dahulu!');
+        setProgress(40, 'Menyiapkan PNG transparan resolusi penuh...');
+        await yieldUI();
+
+        const fullCanvas = document.createElement('canvas');
+        renderBgCanvas(fullCanvas, 0);
+
         const targetKB = parseFloat(document.getElementById('bgTargetKB').value);
-        const blob = await fitCanvasToTargetKB(canvas, 'image/png', targetKB, 1.0);
+        const fitted = await fitCanvasToTargetKB(fullCanvas, 'image/png', targetKB, 1.0);
         const outName = getSafeName('bgCustomName', bgFileName, '.png');
-        const drive = await sendToDrive(blob, outName, 'save');
-        renderResultBox('Remove BG berhasil & tersimpan ke Google Drive:', [
-          { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
-        ]);
-      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+
+        setProgress(80, 'Mengunggah ke Database');
+        const sync = await trySyncToDrive(fitted.blob, outName, 'save');
+        const notes = [];
+        if (sync.syncStatus === 'size_limit') {
+          notes.push(`File hasil (${formatMB(fitted.blob.size)}) melebihi batas sync ${limitLabel}.`);
+        }
+        hideProgress();
+
+        renderResultBox('Remove BG selesai:', [{
+          fileName: sync.fileName, blob: fitted.blob, driveUrl: sync.driveUrl,
+          sizeKB: (fitted.blob.size / 1024).toFixed(1), meta: `${fitted.width}×${fitted.height} px`,
+          syncStatus: sync.syncStatus, syncError: sync.syncError
+        }], notes, sanitizeBaseName(document.getElementById('bgCustomName')?.value, bgFileName));
+      } catch (e) {
+        hideProgress();
+        notifyError(e.message);
+      }
     }
   </script>
 </body>
