@@ -62,7 +62,7 @@
       </button>
 
       <div class="flex items-center gap-2 shrink-0">
-        <!-- Tombol Install Aplikasi (muncul otomatis jika browser mendukung PWA) -->
+        <!-- Tombol Install Aplikasi -->
         <button
           type="button"
           id="btnInstallHeader"
@@ -143,7 +143,7 @@
   <!-- Konten Utama -->
   <div class="max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1">
 
-    <!-- Input Nama Pengguna (disembunyikan di Beranda agar beranda bersih sesuai referensi) -->
+    <!-- Input Nama Pengguna -->
     <div id="userNameWrap" class="hidden max-w-md mx-auto mb-4 sm:mb-5">
       <label class="block text-xs font-semibold text-slate-600 mb-1 text-center">Nama Anda (Wajib untuk log Database)</label>
       <input
@@ -158,27 +158,23 @@
     <!-- Konten Panel -->
     <main class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
 
-      <!-- 0. BERANDA (Sesuai Referensi) -->
+      <!-- 0. BERANDA -->
       <section id="panel-beranda" class="panel hero-bg px-5 sm:px-10 py-10 sm:py-16 text-center">
         <div class="max-w-xl mx-auto flex flex-col items-center">
-          <!-- Badge -->
           <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-slate-200 shadow-xs text-xs font-semibold text-[#0f2942] mb-6">
             <span class="w-2 h-2 rounded-full bg-sky-500"></span>
             <span>Portal Manajemen Dokumen &amp; Dokumentasi Visual</span>
           </div>
 
-          <!-- Heading -->
           <h1 class="text-3xl sm:text-5xl font-extrabold text-[#0f2942] leading-tight tracking-tight mb-5">
             Pengelolaan <span class="text-sky-600">Dokumen</span> &amp;
             <span class="text-amber-500">Foto</span> Kredibel &amp; Profesional
           </h1>
 
-          <!-- Deskripsi -->
           <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-8 max-w-md">
             Sistem terpadu untuk pengarsipan berkas legalitas resmi, verifikasi integritas dokumen digital, serta kurasi dokumentasi foto beresolusi tinggi dengan standar keamanan korporasi.
           </p>
 
-          <!-- Tombol Aksi -->
           <div class="w-full max-w-sm space-y-3 mb-9">
             <button
               type="button"
@@ -206,7 +202,6 @@
             </button>
           </div>
 
-          <!-- Indikator Keamanan -->
           <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs font-medium text-slate-600">
             <div class="flex items-center gap-1.5">
               <span class="text-sky-600">🛡️</span>
@@ -264,7 +259,7 @@
             <input type="number" id="imgHeight" placeholder="Otomatis" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-600">Target Ukuran (KB, opsional)</label>
+            <label class="text-xs font-medium text-slate-600">Target Ukuran Maksimal (KB)</label>
             <input type="number" id="imgTargetKB" placeholder="Contoh: 200" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
@@ -272,7 +267,7 @@
         <div>
           <label class="text-xs font-medium text-slate-600">Kualitas Awal: <span id="imgQualityVal">90</span>%</label>
           <input type="range" id="imgQuality" min="10" max="100" value="90" oninput="document.getElementById('imgQualityVal').textContent=this.value" class="w-full accent-blue-600" />
-          <p class="text-[11px] text-slate-400">Jika <b>Target Ukuran (KB)</b> diisi, kualitas disesuaikan otomatis agar pas di bawah target KB dengan ketajaman maksimal (JPG).</p>
+          <p class="text-[11px] text-slate-400">Jika <b>Target Ukuran (KB)</b> diisi, sistem otomatis menyesuaikan kualitas (dan skala jika perlu untuk PNG) agar akurat di bawah target KB.</p>
         </div>
 
         <button onclick="processImage()" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
@@ -305,14 +300,18 @@
 
         <input type="file" id="docInput" accept=".pdf,.doc,.docx" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
 
-        <div id="docScaleWrap" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="docScaleWrap" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="text-xs font-medium text-slate-600">Skala / Resolusi Gambar (1.0 - 3.0)</label>
+            <label class="text-xs font-medium text-slate-600">Skala / Resolusi Gambar (0.5 - 3.0)</label>
             <input type="number" id="docScale" step="0.2" min="0.5" max="3" value="2.0" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="text-xs font-medium text-slate-600">Kualitas JPG (%)</label>
             <input type="number" id="docQuality" min="10" max="100" value="92" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Target Ukuran / Hal (KB, opsional)</label>
+            <input type="number" id="docTargetKB" placeholder="Contoh: 300" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
 
@@ -399,6 +398,11 @@
                   <input type="text" id="splitCustomName" placeholder="Contoh: dokumen-terpisah" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
                 </div>
 
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Target Maksimal per File (KB, opsional):</label>
+                  <input type="number" id="splitTargetKB" placeholder="Kosongkan = kualitas asli (lossless)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+                </div>
+
                 <div id="splitPagesOptions" class="space-y-4">
                   <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-2">Mode ekstrak:</label>
@@ -424,7 +428,7 @@
                 </div>
 
                 <div id="splitSizeOptions" class="hidden space-y-3">
-                  <label class="block text-sm font-semibold text-slate-700">Maksimal Ukuran per File (KB)</label>
+                  <label class="block text-sm font-semibold text-slate-700">Maksimal Ukuran Pecahan (KB)</label>
                   <input type="number" id="splitMaxKB" placeholder="Contoh: 500" value="500" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-red-500" />
                 </div>
               </div>
@@ -541,6 +545,28 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div id="enhFpsWrap" class="hidden">
+            <label class="text-xs font-medium text-slate-600">Frame Rate Video (FPS)</label>
+            <select id="enhFps" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="25">25 FPS (Sinematik / PAL)</option>
+              <option value="30" selected>30 FPS (Standar Halus)</option>
+              <option value="60">60 FPS (Ultra Smooth)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Target Ukuran Maksimal (KB, opsional)</label>
+            <input type="number" id="enhTargetKB" placeholder="Contoh: 1500 (kosong = kualitas max)" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Format Foto 4K</label>
+            <select id="enhPhotoFormat" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="image/png">PNG (Lossless Tajam)</option>
+              <option value="image/jpeg">JPG (Cocok untuk target KB)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Ketajaman (Sharpen): <span id="enhSharpVal">35</span>%</label>
             <input type="range" id="enhSharp" min="0" max="100" value="35" oninput="document.getElementById('enhSharpVal').textContent=this.value" class="w-full accent-blue-600" />
@@ -566,7 +592,7 @@
           <h2 class="text-base sm:text-lg font-semibold">Remove Background (Rapi &amp; Bisa Diatur)</h2>
           <span class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">PNG</span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Pilih Foto</label>
             <input type="file" id="bgInput" accept="image/*" onchange="loadBgPreview()" class="mt-1 block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
@@ -574,6 +600,10 @@
           <div>
             <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
             <input type="text" id="bgCustomName" placeholder="Contoh: foto-tanpa-bg" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Target Ukuran (KB, opsional)</label>
+            <input type="number" id="bgTargetKB" placeholder="Contoh: 500" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="text-xs font-medium text-slate-600">Warna Background yang Dihapus</label>
@@ -725,6 +755,7 @@
     function toggleEnhMode() {
       const mode = document.getElementById('enhMode').value;
       document.getElementById('enhInput').accept = mode === 'photo4k' ? 'image/*' : 'video/*';
+      document.getElementById('enhFpsWrap').classList.toggle('hidden', mode !== 'video8k');
     }
 
     function showToast(msg) {
@@ -803,6 +834,91 @@
       setStatus(`<div class="font-semibold">${title}</div>${rows}`);
     }
 
+    // === HELPER AKURAT TARGET UKURAN (KB) UNTUK GAMBAR (JPG/PNG) ===
+    async function fitCanvasToTargetKB(canvas, format, targetKB, defaultQuality = 0.92) {
+      if (!targetKB || targetKB <= 0) {
+        return await new Promise(r => canvas.toBlob(r, format, defaultQuality));
+      }
+
+      if (format === 'image/jpeg') {
+        let minQ = 0.05, maxQ = 0.98, bestBlob = null;
+        for (let i = 0; i < 8; i++) {
+          const midQ = (minQ + maxQ) / 2;
+          const testBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', midQ));
+          if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
+          else { maxQ = midQ; }
+        }
+        if (bestBlob) return bestBlob;
+
+        // Jika kualitas terendah masih di atas target, perkecil skala secara bertahap
+        let scale = 0.85;
+        let currentBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.05));
+        while (currentBlob.size / 1024 > targetKB && scale >= 0.2) {
+          const tmp = document.createElement('canvas');
+          tmp.width = Math.max(1, Math.round(canvas.width * scale));
+          tmp.height = Math.max(1, Math.round(canvas.height * scale));
+          const tctx = tmp.getContext('2d');
+          tctx.imageSmoothingEnabled = true;
+          tctx.imageSmoothingQuality = 'high';
+          tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+          currentBlob = await new Promise(r => tmp.toBlob(r, 'image/jpeg', 0.55));
+          scale -= 0.15;
+        }
+        return currentBlob;
+      }
+
+      // Untuk PNG: sesuaikan skala agar transparan tetap terjaga dan ukuran <= targetKB
+      let blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      if (blob.size / 1024 <= targetKB) return blob;
+
+      let low = 0.15, high = 0.95, bestBlob = null;
+      for (let i = 0; i < 6; i++) {
+        const mid = (low + high) / 2;
+        const tmp = document.createElement('canvas');
+        tmp.width = Math.max(1, Math.round(canvas.width * mid));
+        tmp.height = Math.max(1, Math.round(canvas.height * mid));
+        const tctx = tmp.getContext('2d');
+        tctx.imageSmoothingEnabled = true;
+        tctx.imageSmoothingQuality = 'high';
+        tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+        const testBlob = await new Promise(r => tmp.toBlob(r, 'image/png'));
+        if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; low = mid; }
+        else { high = mid; }
+      }
+      return bestBlob || await new Promise(r => {
+        const tmp = document.createElement('canvas');
+        tmp.width = Math.max(1, Math.round(canvas.width * 0.25));
+        tmp.height = Math.max(1, Math.round(canvas.height * 0.25));
+        tmp.getContext('2d').drawImage(canvas, 0, 0, tmp.width, tmp.height);
+        tmp.toBlob(r, 'image/png');
+      });
+    }
+
+    // === HELPER AKURAT TARGET UKURAN (KB) UNTUK PDF ===
+    async function optimizePdfBlobToTargetKB(pdfBlob, targetKB, hdScale = 2.0) {
+      if (!targetKB || targetKB <= 0 || (pdfBlob.size / 1024) <= targetKB) return pdfBlob;
+
+      const pdfJs = await pdfjsLib.getDocument({ data: await pdfBlob.arrayBuffer() }).promise;
+      const canvases = [];
+      for (let i = 1; i <= pdfJs.numPages; i++) {
+        const page = await pdfJs.getPage(i);
+        const vp = page.getViewport({ scale: hdScale });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width; canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        canvases.push({ canvas, width: vp.width, height: vp.height });
+      }
+
+      let minQ = 0.15, maxQ = 0.95, bestBlob = null;
+      for (let iter = 0; iter < 8; iter++) {
+        const midQ = (minQ + maxQ) / 2;
+        const testBlob = await buildCompressedPdf(canvases, midQ);
+        if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
+        else { maxQ = midQ; }
+      }
+      return bestBlob || await buildCompressedPdf(canvases, 0.15);
+    }
+
     async function sendToDrive(blob, fileName, action = 'save') {
       const userName = (document.getElementById('userNameInput')?.value || '').trim();
       if (!userName) {
@@ -878,20 +994,7 @@
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, w, h);
 
-        let blob;
-        if (targetKB && targetKB > 0 && format === 'image/jpeg') {
-          let minQ = 0.05, maxQ = 0.98, bestBlob = null;
-          for (let i = 0; i < 7; i++) {
-            const midQ = (minQ + maxQ) / 2;
-            const testBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', midQ));
-            if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
-            else { maxQ = midQ; }
-          }
-          blob = bestBlob || await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.05));
-        } else {
-          blob = await new Promise(r => canvas.toBlob(r, format, quality));
-        }
-
+        const blob = await fitCanvasToTargetKB(canvas, format, targetKB, quality);
         const ext = format === 'image/png' ? '.png' : '.jpg';
         const outName = getSafeName('imgCustomName', file.name + '_' + orient, ext);
         const drive = await sendToDrive(blob, outName, 'save');
@@ -911,6 +1014,7 @@
         if (mode === 'pdf_to_png' || mode === 'pdf_to_jpg') {
           const scale = parseFloat(document.getElementById('docScale').value) || 2.0;
           const quality = (parseInt(document.getElementById('docQuality').value) || 92) / 100;
+          const targetKB = parseFloat(document.getElementById('docTargetKB').value);
           const mime = mode === 'pdf_to_png' ? 'image/png' : 'image/jpeg';
           const ext = mode === 'pdf_to_png' ? '.png' : '.jpg';
 
@@ -923,7 +1027,7 @@
             canvas.width = vp.width; canvas.height = vp.height;
             await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
 
-            const blob = await new Promise(r => canvas.toBlob(r, mime, quality));
+            const blob = await fitCanvasToTargetKB(canvas, mime, targetKB, quality);
             const outName = getSafeName('docCustomName', file.name, `_hal_${i}${ext}`);
             const drive = await sendToDrive(blob, outName, 'save');
             results.push({ fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) });
@@ -974,14 +1078,14 @@
 
         let outBlob;
         if (targetKB && targetKB > 0) {
-          let minQ = 0.15, maxQ = 0.92, bestBlob = null;
-          for (let iter = 0; iter < 6; iter++) {
+          let minQ = 0.12, maxQ = 0.95, bestBlob = null;
+          for (let iter = 0; iter < 8; iter++) {
             const midQ = (minQ + maxQ) / 2;
             const testBlob = await buildCompressedPdf(canvases, midQ);
             if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
             else { maxQ = midQ; }
           }
-          outBlob = bestBlob || await buildCompressedPdf(canvases, 0.15);
+          outBlob = bestBlob || await buildCompressedPdf(canvases, 0.12);
         } else {
           outBlob = await buildCompressedPdf(canvases, manualQuality);
         }
@@ -1099,6 +1203,7 @@
         if (!file) return alert('Pilih file PDF terlebih dahulu!');
         const srcPdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
         const mergeOutput = document.getElementById('splitMergeCheckbox').checked;
+        const targetKB = parseFloat(document.getElementById('splitTargetKB').value);
 
         if (splitSubMode === 'size') {
           const maxKB = parseFloat(document.getElementById('splitMaxKB').value) || 500;
@@ -1108,7 +1213,8 @@
             currentPdf.addPage(copied);
             if ((await currentPdf.save()).byteLength / 1024 > maxKB && currentPdf.getPageCount() > 1) {
               currentPdf.removePage(currentPdf.getPageCount() - 1);
-              const outBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
+              let outBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
+              outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, 1.8);
               const outName = getSafeName('splitCustomName', file.name, `_part${part++}.pdf`);
               const d = await sendToDrive(outBlob, outName, 'save');
               results.push({ fileName: d.fileName, blob: outBlob, driveUrl: d.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) });
@@ -1117,7 +1223,8 @@
               currentPdf.addPage(retry);
             }
           }
-          const lastBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
+          let lastBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
+          lastBlob = await optimizePdfBlobToTargetKB(lastBlob, targetKB, 1.8);
           const lastName = getSafeName('splitCustomName', file.name, `_part${part}.pdf`);
           const d = await sendToDrive(lastBlob, lastName, 'save');
           results.push({ fileName: d.fileName, blob: lastBlob, driveUrl: d.fileUrl, sizeKB: (lastBlob.size / 1024).toFixed(1) });
@@ -1131,7 +1238,8 @@
         if (mergeOutput) {
           const newPdf = await PDFLib.PDFDocument.create();
           (await newPdf.copyPages(srcPdf, indices)).forEach(p => newPdf.addPage(p));
-          const outBlob = new Blob([await newPdf.save()], { type: 'application/pdf' });
+          let outBlob = new Blob([await newPdf.save()], { type: 'application/pdf' });
+          outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, 1.8);
           const outName = getSafeName('splitCustomName', file.name + '_split', '.pdf');
           const drive = await sendToDrive(outBlob, outName, 'save');
           renderResultBox('PDF berhasil dipisah & tersimpan ke Google Drive:', [
@@ -1143,7 +1251,8 @@
             const singlePdf = await PDFLib.PDFDocument.create();
             const [p] = await singlePdf.copyPages(srcPdf, [idx]);
             singlePdf.addPage(p);
-            const outBlob = new Blob([await singlePdf.save()], { type: 'application/pdf' });
+            let outBlob = new Blob([await singlePdf.save()], { type: 'application/pdf' });
+            outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, 1.8);
             const outName = getSafeName('splitCustomName', file.name, `_hal_${idx + 1}.pdf`);
             const drive = await sendToDrive(outBlob, outName, 'save');
             results.push({ fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) });
@@ -1259,25 +1368,7 @@
 
         if (targetKB && targetKB > 0 && (outBlob.size / 1024) > targetKB) {
           setStatus(`Mengoptimalkan gabungan PDF ke target ±${targetKB} KB (HD ${hdScale}x)...`);
-          const pdfJs = await pdfjsLib.getDocument({ data: await outBlob.arrayBuffer() }).promise;
-          const canvases = [];
-          for (let i = 1; i <= pdfJs.numPages; i++) {
-            const page = await pdfJs.getPage(i);
-            const vp = page.getViewport({ scale: hdScale });
-            const canvas = document.createElement('canvas');
-            canvas.width = vp.width; canvas.height = vp.height;
-            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-            canvases.push({ canvas, width: vp.width, height: vp.height });
-          }
-
-          let minQ = 0.35, maxQ = 0.95, bestBlob = null;
-          for (let iter = 0; iter < 6; iter++) {
-            const midQ = (minQ + maxQ) / 2;
-            const testBlob = await buildCompressedPdf(canvases, midQ);
-            if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
-            else { maxQ = midQ; }
-          }
-          outBlob = bestBlob || await buildCompressedPdf(canvases, 0.35);
+          outBlob = await optimizePdfBlobToTargetKB(outBlob, targetKB, hdScale);
         }
 
         const outName = getSafeName('mergeCustomName', 'gabungan_' + Date.now(), '.pdf');
@@ -1316,6 +1407,7 @@
         const sharp = parseInt(document.getElementById('enhSharp').value) / 100;
         const contrast = document.getElementById('enhContrast').value;
         const bright = document.getElementById('enhBright').value;
+        const targetKB = parseFloat(document.getElementById('enhTargetKB').value);
 
         if (mode === 'photo4k') {
           setStatus('Menjernihkan foto ke resolusi 4K...');
@@ -1340,14 +1432,17 @@
           ctx.filter = 'none';
           if (sharp > 0) applySharpen(ctx, w, h, sharp * 0.6);
 
-          const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-          const outName = getSafeName('enhCustomName', file.name + `_4K_${orient}`, '.png');
+          const photoFmt = document.getElementById('enhPhotoFormat').value || 'image/png';
+          const ext = photoFmt === 'image/jpeg' ? '.jpg' : '.png';
+          const blob = await fitCanvasToTargetKB(canvas, photoFmt, targetKB, 0.94);
+          const outName = getSafeName('enhCustomName', file.name + `_4K_${orient}`, ext);
           const drive = await sendToDrive(blob, outName, 'save');
           renderResultBox(`Foto 4K (${orient}, ${w}×${h}) berhasil & tersimpan ke Google Drive:`, [
             { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
           ]);
         } else {
-          setStatus('Memproses Video ke 8K (mohon tunggu sampai pemutaran selesai)...');
+          const fps = parseInt(document.getElementById('enhFps').value, 10) || 30;
+          setStatus(`Memproses Video ke 8K (${fps} FPS, mohon tunggu sampai pemutaran selesai)...`);
           const video = document.createElement('video');
           video.src = URL.createObjectURL(file);
           video.muted = true;
@@ -1359,11 +1454,17 @@
           canvas.height = orient === 'landscape' ? 4320 : 7680;
           const ctx = canvas.getContext('2d');
 
+          // Hitung bitrate: jika target KB diisi sesuaikan terhadap durasi video, else sesuai FPS
+          let bitrate = fps >= 60 ? 32000000 : (fps >= 30 ? 22000000 : 18000000);
+          if (targetKB && targetKB > 0 && video.duration > 0) {
+            bitrate = Math.max(500000, Math.floor((targetKB * 1024 * 8) / video.duration));
+          }
+
           const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
             ? 'video/webm;codecs=vp9'
             : 'video/webm';
-          const stream = canvas.captureStream(30);
-          const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 20000000 });
+          const stream = canvas.captureStream(fps);
+          const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate });
           const chunks = [];
           recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
 
@@ -1383,9 +1484,9 @@
           await new Promise(r => recorder.onstop = r);
 
           const blob = new Blob(chunks, { type: 'video/webm' });
-          const outName = getSafeName('enhCustomName', file.name + `_8K_${orient}`, '.webm');
+          const outName = getSafeName('enhCustomName', file.name + `_8K_${fps}fps_${orient}`, '.webm');
           const drive = await sendToDrive(blob, outName, 'save');
-          renderResultBox(`Video 8K (${orient}, ${canvas.width}×${canvas.height}) berhasil & tersimpan ke Google Drive:`, [
+          renderResultBox(`Video 8K (${fps} FPS, ${orient}, ${canvas.width}×${canvas.height}) berhasil & tersimpan ke Google Drive:`, [
             { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
           ]);
         }
@@ -1443,7 +1544,8 @@
       try {
         if (!bgLoadedImg) return alert('Pilih foto terlebih dahulu!');
         const canvas = document.getElementById('bgCanvas');
-        const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+        const targetKB = parseFloat(document.getElementById('bgTargetKB').value);
+        const blob = await fitCanvasToTargetKB(canvas, 'image/png', targetKB, 1.0);
         const outName = getSafeName('bgCustomName', bgFileName, '.png');
         const drive = await sendToDrive(blob, outName, 'save');
         renderResultBox('Remove BG berhasil & tersimpan ke Google Drive:', [
