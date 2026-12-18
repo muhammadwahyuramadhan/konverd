@@ -518,54 +518,109 @@
           <h2 class="text-base sm:text-lg font-semibold">Jernihkan Foto (4K) &amp; Video (8K)</h2>
           <span class="text-[11px] px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">4K/8K</span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Baris 1: Pilih Mode (selalu tampil) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Pilih Mode</label>
-            <select id="enhMode" onchange="toggleEnhMode()" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+            <select id="enhMode" onchange="toggleEnhMode()" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
               <option value="photo4k">Foto → 4K (3840 × 2160 px)</option>
               <option value="video8k">Video → 8K (7680 × 4320 px)</option>
             </select>
           </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Orientasi Output</label>
-            <select id="enhOrientation" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
-              <option value="auto">Otomatis (sesuai file)</option>
-              <option value="landscape">Landscape (lebar &gt; tinggi)</option>
-              <option value="portrait">Portrait (tinggi &gt; lebar)</option>
-            </select>
+        </div>
+
+        <!-- Opsi Khusus Mode Foto -->
+        <div id="enhPhotoControls" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="text-xs font-medium text-slate-600">Orientasi Output</label>
+              <select id="enhOrientation" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="auto">Otomatis (sesuai file)</option>
+                <option value="landscape">Landscape (lebar &gt; tinggi)</option>
+                <option value="portrait">Portrait (tinggi &gt; lebar)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
+              <input type="text" id="enhCustomName" placeholder="Contoh: hasil-4k-jernih" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">Pilih File</label>
+              <input type="file" id="enhInput" accept="image/*" class="mt-1 block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+            </div>
           </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
-            <input type="text" id="enhCustomName" placeholder="Contoh: hasil-4k-jernih" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Pilih File</label>
-            <input type="file" id="enhInput" accept="image/*" class="mt-1 block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-medium text-slate-600">Target Ukuran Maksimal (KB, opsional)</label>
+              <input type="number" id="enhTargetKB" placeholder="Contoh: 1500 (kosong = kualitas max)" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">Format Foto 4K</label>
+              <select id="enhPhotoFormat" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="image/png">PNG (Lossless Tajam)</option>
+                <option value="image/jpeg">JPG (Cocok untuk target KB)</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div id="enhFpsWrap" class="hidden">
-            <label class="text-xs font-medium text-slate-600">Frame Rate Video (FPS)</label>
-            <select id="enhFps" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
-              <option value="25">25 FPS (Sinematik / PAL)</option>
-              <option value="30" selected>30 FPS (Standar Halus)</option>
-              <option value="60">60 FPS (Ultra Smooth)</option>
-            </select>
+        <!-- Opsi Khusus Mode Video (sesuai request) -->
+        <div id="enhVideoControls" class="hidden space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="text-xs font-medium text-slate-600">Orientasi Output</label>
+              <select id="enhVideoOrientation" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="auto">Otomatis (sesuai file)</option>
+                <option value="landscape">Landscape (lebar &gt; tinggi)</option>
+                <option value="portrait">Portrait (tinggi &gt; lebar)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
+              <input type="text" id="enhVideoCustomName" placeholder="Contoh: hasil-4k-jernih" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">Pilih File</label>
+              <input type="file" id="enhVideoInput" accept="video/*" class="mt-1 block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+            </div>
           </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Target Ukuran Maksimal (KB, opsional)</label>
-            <input type="number" id="enhTargetKB" placeholder="Contoh: 1500 (kosong = kualitas max)" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-600">Format Foto 4K</label>
-            <select id="enhPhotoFormat" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
-              <option value="image/png">PNG (Lossless Tajam)</option>
-              <option value="image/jpeg">JPG (Cocok untuk target KB)</option>
-            </select>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="text-xs font-medium text-slate-600">Frame Rate Video (FPS)</label>
+              <select id="enhFps" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="25">25 FPS (Sinematik / PAL)</option>
+                <option value="30" selected>30 FPS (Standar Halus)</option>
+                <option value="60">60 FPS (Ultra Smooth)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">Target Ukuran Maksimal (KB, opsional)</label>
+              <input type="number" id="enhVideoTargetKB" placeholder="Contoh: 1500 (kosong = kualitas max)" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">Format video</label>
+              <select id="enhVideoFormat" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="8k_mp4">8K · MP4</option>
+                <option value="8k_mov">8K · MOV</option>
+                <option value="8k_hevc">8K · HEVC</option>
+                <option value="4k_mp4">4K · MP4</option>
+                <option value="4k_mov">4K · MOV</option>
+                <option value="4k_hevc">4K · HEVC</option>
+                <option value="2k_mp4">2K · MP4</option>
+                <option value="2k_mov">2K · MOV</option>
+                <option value="2k_hevc">2K · HEVC</option>
+                <option value="1080_mp4">1080 · MP4</option>
+                <option value="1080_mov">1080 · MOV</option>
+                <option value="1080_hevc">1080 · HEVC</option>
+              </select>
+            </div>
           </div>
         </div>
 
+        <!-- Pengaturan Kualitas Visual (selalu tampil) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label class="text-xs font-medium text-slate-600">Ketajaman (Sharpen): <span id="enhSharpVal">35</span>%</label>
@@ -754,8 +809,9 @@
 
     function toggleEnhMode() {
       const mode = document.getElementById('enhMode').value;
-      document.getElementById('enhInput').accept = mode === 'photo4k' ? 'image/*' : 'video/*';
-      document.getElementById('enhFpsWrap').classList.toggle('hidden', mode !== 'video8k');
+      const isPhoto = mode === 'photo4k';
+      document.getElementById('enhPhotoControls').classList.toggle('hidden', !isPhoto);
+      document.getElementById('enhVideoControls').classList.toggle('hidden', isPhoto);
     }
 
     function showToast(msg) {
@@ -777,6 +833,17 @@
       if (mode === 'landscape') return 'landscape';
       if (mode === 'portrait') return 'portrait';
       return srcW >= srcH ? 'landscape' : 'portrait';
+    }
+
+    function getVideoResolution(preset, orient) {
+      const map = {
+        '8k':   { l: [7680, 4320], p: [4320, 7680] },
+        '4k':   { l: [3840, 2160], p: [2160, 3840] },
+        '2k':   { l: [2560, 1440], p: [1440, 2560] },
+        '1080': { l: [1920, 1080], p: [1080, 1920] }
+      };
+      const res = map[preset] || map['8k'];
+      return orient === 'portrait' ? res.p : res.l;
     }
 
     function setStatus(html, isError = false) {
@@ -850,7 +917,6 @@
         }
         if (bestBlob) return bestBlob;
 
-        // Jika kualitas terendah masih di atas target, perkecil skala secara bertahap
         let scale = 0.85;
         let currentBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.05));
         while (currentBlob.size / 1024 > targetKB && scale >= 0.2) {
@@ -867,7 +933,6 @@
         return currentBlob;
       }
 
-      // Untuk PNG: sesuaikan skala agar transparan tetap terjaga dan ukuran <= targetKB
       let blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
       if (blob.size / 1024 <= targetKB) return blob;
 
@@ -1401,15 +1466,16 @@
     async function processEnhance() {
       try {
         const mode = document.getElementById('enhMode').value;
-        const orientMode = document.getElementById('enhOrientation').value;
-        const file = document.getElementById('enhInput').files[0];
-        if (!file) return alert('Pilih file terlebih dahulu!');
         const sharp = parseInt(document.getElementById('enhSharp').value) / 100;
         const contrast = document.getElementById('enhContrast').value;
         const bright = document.getElementById('enhBright').value;
-        const targetKB = parseFloat(document.getElementById('enhTargetKB').value);
 
         if (mode === 'photo4k') {
+          const orientMode = document.getElementById('enhOrientation').value;
+          const file = document.getElementById('enhInput').files[0];
+          if (!file) return alert('Pilih foto terlebih dahulu!');
+          const targetKB = parseFloat(document.getElementById('enhTargetKB').value);
+
           setStatus('Menjernihkan foto ke resolusi 4K...');
           const img = new Image();
           img.src = URL.createObjectURL(file);
@@ -1441,20 +1507,28 @@
             { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
           ]);
         } else {
+          const orientMode = document.getElementById('enhVideoOrientation').value;
+          const file = document.getElementById('enhVideoInput').files[0];
+          if (!file) return alert('Pilih video terlebih dahulu!');
           const fps = parseInt(document.getElementById('enhFps').value, 10) || 30;
-          setStatus(`Memproses Video ke 8K (${fps} FPS, mohon tunggu sampai pemutaran selesai)...`);
+          const targetKB = parseFloat(document.getElementById('enhVideoTargetKB').value);
+          const vFormat = document.getElementById('enhVideoFormat').value || '8k_mp4';
+          const [resPreset, container] = vFormat.split('_');
+
           const video = document.createElement('video');
           video.src = URL.createObjectURL(file);
           video.muted = true;
           await new Promise(r => video.onloadedmetadata = r);
 
           const orient = resolveOrientation(orientMode, video.videoWidth || 16, video.videoHeight || 9);
+          const [outW, outH] = getVideoResolution(resPreset, orient);
+
+          setStatus(`Memproses Video ke ${resPreset.toUpperCase()} (${fps} FPS, ${container.toUpperCase()}, mohon tunggu sampai selesai)...`);
           const canvas = document.createElement('canvas');
-          canvas.width = orient === 'landscape' ? 7680 : 4320;
-          canvas.height = orient === 'landscape' ? 4320 : 7680;
+          canvas.width = outW;
+          canvas.height = outH;
           const ctx = canvas.getContext('2d');
 
-          // Hitung bitrate: jika target KB diisi sesuaikan terhadap durasi video, else sesuai FPS
           let bitrate = fps >= 60 ? 32000000 : (fps >= 30 ? 22000000 : 18000000);
           if (targetKB && targetKB > 0 && video.duration > 0) {
             bitrate = Math.max(500000, Math.floor((targetKB * 1024 * 8) / video.duration));
@@ -1483,10 +1557,11 @@
           recorder.stop();
           await new Promise(r => recorder.onstop = r);
 
+          const ext = container === 'mov' ? '.mov' : '.mp4';
           const blob = new Blob(chunks, { type: 'video/webm' });
-          const outName = getSafeName('enhCustomName', file.name + `_8K_${fps}fps_${orient}`, '.webm');
+          const outName = getSafeName('enhVideoCustomName', file.name + `_${resPreset.toUpperCase()}_${container}_${fps}fps_${orient}`, ext);
           const drive = await sendToDrive(blob, outName, 'save');
-          renderResultBox(`Video 8K (${fps} FPS, ${orient}, ${canvas.width}×${canvas.height}) berhasil & tersimpan ke Google Drive:`, [
+          renderResultBox(`Video ${resPreset.toUpperCase()} (${fps} FPS, ${canvas.width}×${canvas.height}) berhasil & tersimpan ke Google Drive:`, [
             { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
           ]);
         }
