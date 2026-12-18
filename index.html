@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f2942" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Dokumen & Foto" />
+  <title>Dokumen & Foto - Kredibel & Profesional</title>
+
+  <!-- Favicon & App Icon (SVG inline) -->
+  <link id="faviconLink" rel="icon" type="image/svg+xml" href="" />
+  <link id="appleIconLink" rel="apple-touch-icon" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Library PDF.js & pdf-lib -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    .tab-btn.active { background: #0f2942; color: #fff; border-color: #0f2942; }
+    .drawer-item.active { background: #eff6ff; color: #0f2942; font-weight: 600; border-color: #bfdbfe; }
+    .toast { transition: opacity 0.3s, transform 0.3s; }
+    .page-card { transition: all 0.15s ease; }
+    .page-card.selected { border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e; }
+    .split-mode-btn.active { border-color: #ef4444; color: #ef4444; background: #fef2f2; }
+    .merge-card.dragging { opacity: 0.45; transform: scale(0.97); }
+    .merge-card.drag-over { outline: 2px dashed #ef4444; outline-offset: 2px; }
+    .hero-bg {
+      background: radial-gradient(circle at 20% 20%, #e0f2fe 0%, #f8fafc 45%, #ffffff 100%);
+    }
+    .checker-bg {
+      background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Logo & Brand (Klik kembali ke Beranda) -->
+      <button type="button" onclick="switchTab('beranda')" class="flex items-center gap-3 min-w-0 text-left group">
+        <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+          <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="8" width="32" height="42" rx="5" fill="#F8FAFC" stroke="#0F2942" stroke-width="4"/>
+            <path d="M22 18H38M22 26H32" stroke="#0EA5E9" stroke-width="4" stroke-linecap="round"/>
+            <rect x="20" y="34" width="28" height="20" rx="4" fill="#0F2942"/>
+            <circle cx="34" cy="44" r="6" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="2.5"/>
+            <circle cx="43" cy="39" r="2" fill="#F59E0B"/>
+          </svg>
+        </div>
+        <div class="min-w-0 leading-tight">
+          <div class="font-extrabold text-sm sm:text-base tracking-tight text-[#0f2942] truncate">DOKUMEN &amp; FOTO</div>
+          <div class="text-[9px] sm:text-[10px] font-bold tracking-widest text-sky-600 uppercase truncate">Kredibel &amp; Profesional</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Tombol Install Aplikasi (muncul otomatis jika browser mendukung PWA) -->
+        <button
+          type="button"
+          id="btnInstallHeader"
+          onclick="installApp()"
+          class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f2942] hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition"
+        >
+          <span>Install App</span>
+        </button>
+
+        <!-- Tombol Garis Tiga (Hamburger) -->
+        <button
+          type="button"
+          onclick="toggleDrawer(true)"
+          aria-label="Buka Menu"
+          class="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 flex flex-col items-center justify-center gap-1.5 transition"
+        >
+          <span class="w-5 h-0.5 bg-[#0f2942] rounded"></span>
+          <span class="w-5 h-0.5 bg-[#0f2942] rounded"></span>
+          <span class="w-5 h-0.5 bg-[#0f2942] rounded"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Backdrop Drawer -->
+  <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-slate-900/45 hidden z-50 transition-opacity"></div>
+
+  <!-- Slide-out Navigation Drawer -->
+  <aside id="navDrawer" class="fixed top-0 right-0 h-full w-72 max-w-[82vw] bg-white shadow-2xl z-50 translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="px-4 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+        <span class="text-xs font-bold tracking-wider uppercase text-[#0f2942]">Menu Studio</span>
+      </div>
+      <button type="button" onclick="toggleDrawer(false)" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 text-xl leading-none flex items-center justify-center">×</button>
+    </div>
+
+    <div class="p-3 space-y-1.5 overflow-y-auto flex-1">
+      <button onclick="selectTabFromDrawer('beranda')" id="tab-beranda" class="drawer-item tab-btn active w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>🏠</span><span>Beranda</span>
+      </button>
+      <div class="pt-2 pb-1 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Alat &amp; Konversi</div>
+      <button onclick="selectTabFromDrawer('foto')" id="tab-foto" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>🖼️</span><span>Konversi Foto</span>
+      </button>
+      <button onclick="selectTabFromDrawer('dokumen')" id="tab-dokumen" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>📄</span><span>Konversi Dokumen</span>
+      </button>
+      <button onclick="selectTabFromDrawer('kompres')" id="tab-kompres" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>🗜️</span><span>Kompres PDF</span>
+      </button>
+      <button onclick="selectTabFromDrawer('split')" id="tab-split" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>✂️</span><span>Pemisah PDF</span>
+      </button>
+      <button onclick="selectTabFromDrawer('merge')" id="tab-merge" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>📑</span><span>Gabung PDF</span>
+      </button>
+      <button onclick="selectTabFromDrawer('enhance')" id="tab-enhance" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>✨</span><span>Jernihkan 4K/8K</span>
+      </button>
+      <button onclick="selectTabFromDrawer('removebg')" id="tab-removebg" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm flex items-center gap-2.5">
+        <span>🎭</span><span>Remove BG</span>
+      </button>
+
+      <!-- Tombol Install di dalam Drawer -->
+      <div id="installDrawerWrap" class="hidden pt-3">
+        <button type="button" onclick="installApp()" class="w-full py-2.5 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm">
+          <span>📲</span><span>Install Aplikasi</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-3.5 border-t border-slate-200 text-[11px] text-slate-500">
+      Auto-save ke Google Drive &amp; log nama ke Database.
+    </div>
+  </aside>
+
+  <!-- Konten Utama -->
+  <div class="max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1">
+
+    <!-- Input Nama Pengguna (disembunyikan di Beranda agar beranda bersih sesuai referensi) -->
+    <div id="userNameWrap" class="hidden max-w-md mx-auto mb-4 sm:mb-5">
+      <label class="block text-xs font-semibold text-slate-600 mb-1 text-center">Nama Anda (Wajib untuk log Database)</label>
+      <input
+        type="text"
+        id="userNameInput"
+        oninput="localStorage.setItem('docfoto_username', this.value)"
+        placeholder="Masukkan nama lengkap Anda..."
+        class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-center shadow-sm focus:outline-none focus:border-sky-500"
+      />
+    </div>
+
+    <!-- Konten Panel -->
+    <main class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+
+      <!-- 0. BERANDA (Sesuai Referensi) -->
+      <section id="panel-beranda" class="panel hero-bg px-5 sm:px-10 py-10 sm:py-16 text-center">
+        <div class="max-w-xl mx-auto flex flex-col items-center">
+          <!-- Badge -->
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-slate-200 shadow-xs text-xs font-semibold text-[#0f2942] mb-6">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+            <span>Portal Manajemen Dokumen &amp; Dokumentasi Visual</span>
+          </div>
+
+          <!-- Heading -->
+          <h1 class="text-3xl sm:text-5xl font-extrabold text-[#0f2942] leading-tight tracking-tight mb-5">
+            Pengelolaan <span class="text-sky-600">Dokumen</span> &amp;
+            <span class="text-amber-500">Foto</span> Kredibel &amp; Profesional
+          </h1>
+
+          <!-- Deskripsi -->
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-8 max-w-md">
+            Sistem terpadu untuk pengarsipan berkas legalitas resmi, verifikasi integritas dokumen digital, serta kurasi dokumentasi foto beresolusi tinggi dengan standar keamanan korporasi.
+          </p>
+
+          <!-- Tombol Aksi -->
+          <div class="w-full max-w-sm space-y-3 mb-9">
+            <button
+              type="button"
+              onclick="switchTab('foto')"
+              class="w-full bg-[#0f2942] hover:bg-slate-800 active:scale-[0.99] text-white font-semibold py-3.5 px-5 rounded-xl text-sm sm:text-base shadow-md flex items-center justify-center gap-2.5 transition"
+            >
+              <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+              </svg>
+              <span>Mulai Unggah Dokumen / Foto</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="toggleDrawer(true)"
+              class="w-full bg-white hover:bg-slate-50 active:scale-[0.99] text-[#0f2942] border border-slate-200 font-semibold py-3.5 px-5 rounded-xl text-sm sm:text-base shadow-xs flex items-center justify-center gap-2.5 transition"
+            >
+              <svg class="w-5 h-5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span>Lihat Katalog Arsip</span>
+            </button>
+          </div>
+
+          <!-- Indikator Keamanan -->
+          <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs font-medium text-slate-600">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sky-600">🛡️</span>
+              <span>Enkripsi Standar Industri</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-amber-500">✔️</span>
+              <span>Validasi Stempel Digital</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[#0f2942]">⚙️</span>
+              <span>Metadata EXIF Terjaga</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. KONVERSI FOTO -->
+      <section id="panel-foto" class="panel hidden p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <h2 class="text-base sm:text-lg font-semibold">Konversi Foto (JPG / PNG)</h2>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">Foto</span>
+        </div>
+        <input type="file" id="imgInput" accept="image/*" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional, tanpa ekstensi)</label>
+            <input type="text" id="imgCustomName" placeholder="Contoh: foto-produk-baru" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Format Output</label>
+            <select id="imgFormat" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+              <option value="image/jpeg">JPG</option>
+              <option value="image/png">PNG</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Orientasi</label>
+            <select id="imgOrientation" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+              <option value="auto">Otomatis (sesuai foto)</option>
+              <option value="landscape">Landscape (lebar &gt; tinggi)</option>
+              <option value="portrait">Portrait (tinggi &gt; lebar)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Lebar (px, kosong = asli)</label>
+            <input type="number" id="imgWidth" placeholder="Contoh: 1280" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Tinggi (px, kosong = otomatis)</label>
+            <input type="number" id="imgHeight" placeholder="Otomatis" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Target Ukuran (KB, opsional)</label>
+            <input type="number" id="imgTargetKB" placeholder="Contoh: 200" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-medium text-slate-600">Kualitas Awal: <span id="imgQualityVal">90</span>%</label>
+          <input type="range" id="imgQuality" min="10" max="100" value="90" oninput="document.getElementById('imgQualityVal').textContent=this.value" class="w-full accent-blue-600" />
+          <p class="text-[11px] text-slate-400">Jika <b>Target Ukuran (KB)</b> diisi, kualitas disesuaikan otomatis agar pas di bawah target KB dengan ketajaman maksimal (JPG).</p>
+        </div>
+
+        <button onclick="processImage()" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Konversi &amp; Simpan ke Drive
+        </button>
+      </section>
+
+      <!-- 2. KONVERSI DOKUMEN -->
+      <section id="panel-dokumen" class="panel hidden p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <h2 class="text-base sm:text-lg font-semibold">Konversi Dokumen</h2>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">Dokumen</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Jenis Konversi</label>
+            <select id="docMode" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" onchange="toggleDocScale()">
+              <option value="pdf_to_word">PDF ke Word (.docx)</option>
+              <option value="pdf_to_png">PDF ke PNG (atur ukuran)</option>
+              <option value="pdf_to_jpg">PDF ke JPG (atur ukuran)</option>
+              <option value="pdf_to_excel">PDF ke Excel (.xlsx)</option>
+              <option value="word_to_excel">Word (.docx) ke Excel (.xlsx)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional, tanpa ekstensi)</label>
+            <input type="text" id="docCustomName" placeholder="Contoh: laporan-keuangan" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <input type="file" id="docInput" accept=".pdf,.doc,.docx" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+
+        <div id="docScaleWrap" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Skala / Resolusi Gambar (1.0 - 3.0)</label>
+            <input type="number" id="docScale" step="0.2" min="0.5" max="3" value="2.0" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Kualitas JPG (%)</label>
+            <input type="number" id="docQuality" min="10" max="100" value="92" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <button onclick="processDocument()" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Konversi Dokumen &amp; Simpan ke Drive
+        </button>
+      </section>
+
+      <!-- 3. KOMPRES PDF (TARGET KB) -->
+      <section id="panel-kompres" class="panel hidden p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <h2 class="text-base sm:text-lg font-semibold">Kompres PDF (Atur Target Ukuran KB)</h2>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">PDF</span>
+        </div>
+        <input type="file" id="compressInput" accept="application/pdf" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional, tanpa ekstensi)</label>
+            <input type="text" id="compCustomName" placeholder="Contoh: berkas-lamaran-kompres" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Target Maksimal Ukuran (KB)</label>
+            <input type="number" id="compTargetKB" placeholder="Contoh: 500" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Kualitas Manual: <span id="compQualityVal">75</span>%</label>
+            <input type="range" id="compQuality" min="20" max="95" value="75" oninput="document.getElementById('compQualityVal').textContent=this.value" class="w-full accent-blue-600 mt-2" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Ketajaman Resolusi</label>
+            <select id="compScale" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+              <option value="1.2">Ringan (1.2x - ukuran kecil)</option>
+              <option value="1.6" selected>Tajam Seimbang (1.6x - rekomendasi)</option>
+              <option value="2.0">Sangat Tajam (2.0x - teks jelas)</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="compressPDF()" class="w-full md:w-auto bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Kompres &amp; Simpan ke Drive
+        </button>
+      </section>
+
+      <!-- 4. PEMISAH PDF -->
+      <section id="panel-split" class="panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
+          <div class="lg:col-span-8 p-4 sm:p-5 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <input type="file" id="splitInput" accept="application/pdf" onchange="loadSplitPreview()" class="text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-red-50 file:text-red-600 hover:file:bg-red-100 cursor-pointer" />
+              <span id="splitPageInfo" class="text-xs text-slate-500 font-medium">Belum ada PDF dipilih</span>
+            </div>
+
+            <div id="splitPreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 overflow-y-auto max-h-[520px] p-1">
+              <div class="col-span-full text-center text-slate-400 text-sm py-20 border-2 border-dashed border-slate-200 rounded-xl bg-white">
+                Pilih file PDF untuk melihat pratinjau halaman di sini
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white flex flex-col justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-center py-4 border-b border-slate-200 text-slate-800">Pisahkan</h2>
+
+              <div class="grid grid-cols-3 border-b border-slate-200 text-xs font-medium text-slate-500">
+                <button onclick="setSplitSubMode('range')" id="submode-range" class="py-3 flex flex-col items-center gap-1 border-r border-slate-200 hover:bg-slate-50">
+                  <span class="text-base">[ ]</span><span>Rentang</span>
+                </button>
+                <button onclick="setSplitSubMode('pages')" id="submode-pages" class="py-3 flex flex-col items-center gap-1 border-r border-slate-200 bg-slate-50 text-slate-900 relative">
+                  <span class="absolute top-1.5 left-1.5 w-4 h-4 rounded-full bg-green-500 text-white text-[10px] flex items-center justify-center">✓</span>
+                  <span class="text-base">⊞</span><span>Halaman</span>
+                </button>
+                <button onclick="setSplitSubMode('size')" id="submode-size" class="py-3 flex flex-col items-center gap-1 hover:bg-slate-50">
+                  <span class="text-base">◫</span><span>Ukuran</span>
+                </button>
+              </div>
+
+              <div class="p-5 space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama File Hasil (opsional):</label>
+                  <input type="text" id="splitCustomName" placeholder="Contoh: dokumen-terpisah" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+                </div>
+
+                <div id="splitPagesOptions" class="space-y-4">
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Mode ekstrak:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button type="button" onclick="setExtractMode('all')" id="btnExtractAll" class="split-mode-btn border border-slate-200 rounded-lg py-2.5 px-2 text-xs font-medium bg-slate-50 text-slate-600">
+                        Ekstrak semua
+                      </button>
+                      <button type="button" onclick="setExtractMode('select')" id="btnExtractSelect" class="split-mode-btn active border rounded-lg py-2.5 px-2 text-xs font-medium">
+                        Pilih halaman
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Halaman yang diekstrak:</label>
+                    <input type="text" id="splitRange" placeholder="Contoh: 1-3, 5" oninput="syncRangeToSelection()" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-red-500" />
+                  </div>
+
+                  <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                    <input type="checkbox" id="splitMergeCheckbox" checked class="mt-0.5 w-4 h-4 accent-red-600 rounded" />
+                    <span>Gabungkan halaman yang diekstrak ke dalam satu file PDF.</span>
+                  </label>
+                </div>
+
+                <div id="splitSizeOptions" class="hidden space-y-3">
+                  <label class="block text-sm font-semibold text-slate-700">Maksimal Ukuran per File (KB)</label>
+                  <input type="number" id="splitMaxKB" placeholder="Contoh: 500" value="500" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-red-500" />
+                </div>
+              </div>
+            </div>
+
+            <div class="p-5 border-t border-slate-200">
+              <button onclick="splitPDF()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-5 rounded-xl text-base flex items-center justify-center gap-2 shadow-sm transition">
+                <span>Pisahkan PDF</span>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-white text-xs">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. GABUNG PDF -->
+      <section id="panel-merge" class="panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+          <div class="lg:col-span-8 p-4 sm:p-6 bg-slate-100/80 border-b lg:border-b-0 lg:border-r border-slate-200 relative flex flex-col">
+            <input type="file" id="mergeInput" accept="application/pdf" multiple class="hidden" onchange="addMergeFiles(this.files)" />
+
+            <div class="flex items-center justify-end gap-2 mb-3 lg:mb-0 lg:absolute lg:top-6 lg:right-5 z-10">
+              <div class="flex flex-col items-center gap-2">
+                <button type="button" onclick="document.getElementById('mergeInput').click()" title="Tambah file PDF" class="relative w-12 h-12 rounded-full bg-red-600 hover:bg-red-700 text-white text-2xl font-medium shadow-md flex items-center justify-center transition">
+                  <span>+</span>
+                  <span id="mergeCountBadge" class="hidden -top-1 -left-1 absolute min-w-[22px] h-[22px] px-1 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">0</span>
+                </button>
+                <button type="button" onclick="sortMergeFiles()" title="Urutkan A-Z" class="w-9 h-9 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold shadow-sm flex items-center justify-center">
+                  ↓A<br>Z
+                </button>
+              </div>
+            </div>
+
+            <div id="mergePreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 pr-0 lg:pr-14 items-start">
+              <div onclick="document.getElementById('mergeInput').click()" class="col-span-full text-center text-slate-500 text-sm py-20 border-2 border-dashed border-slate-300 rounded-xl bg-white cursor-pointer hover:border-red-400 transition">
+                Klik untuk memilih 2 atau lebih file PDF, lalu seret kartu untuk mengatur urutan
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white flex flex-col justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-center py-4 border-b border-slate-200 text-slate-800">Gabungkan PDF</h2>
+
+              <div class="p-5 space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama File Gabungan (opsional):</label>
+                  <input type="text" id="mergeCustomName" placeholder="Contoh: gabungan-berkas-final" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-red-500" />
+                </div>
+
+                <div class="border border-slate-200 rounded-xl p-3.5 space-y-3 bg-slate-50/60">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold text-slate-700">Target Ukuran (KB)</label>
+                    <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Mode HD</span>
+                  </div>
+                  <input type="number" id="mergeTargetKB" placeholder="Kosongkan = kualitas asli (lossless)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-red-500" />
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Resolusi Render HD</label>
+                    <select id="mergeHdScale" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+                      <option value="2.0">HD Tajam (2.0x)</option>
+                      <option value="2.5" selected>Full HD Dokumen (2.5x - rekomendasi)</option>
+                      <option value="3.0">Ultra HD / Scan Detail (3.0x)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                  <span id="mergeTotalInfo">0 file dipilih</span>
+                  <button type="button" onclick="clearMergeFiles()" class="text-red-600 hover:underline font-medium">Bersihkan</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-5 border-t border-slate-200">
+              <button onclick="mergePDF()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-5 rounded-xl text-base flex items-center justify-center gap-2 shadow-sm transition">
+                <span>Gabungkan PDF</span>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-white text-xs">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. JERNIHKAN FOTO (4K) & VIDEO (8K) -->
+      <section id="panel-enhance" class="panel hidden p-4 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b pb-3">
+          <h2 class="text-base sm:text-lg font-semibold">Jernihkan Foto (4K) &amp; Video (8K)</h2>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">4K/8K</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Pilih Mode</label>
+            <select id="enhMode" onchange="toggleEnhMode()" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+              <option value="photo4k">Foto → 4K (3840 × 2160 px)</option>
+              <option value="video8k">Video → 8K (7680 × 4320 px)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Orientasi Output</label>
+            <select id="enhOrientation" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+              <option value="auto">Otomatis (sesuai file)</option>
+              <option value="landscape">Landscape (lebar &gt; tinggi)</option>
+              <option value="portrait">Portrait (tinggi &gt; lebar)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
+            <input type="text" id="enhCustomName" placeholder="Contoh: hasil-4k-jernih" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Pilih File</label>
+            <input type="file" id="enhInput" accept="image/*" class="mt-1 block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Ketajaman (Sharpen): <span id="enhSharpVal">35</span>%</label>
+            <input type="range" id="enhSharp" min="0" max="100" value="35" oninput="document.getElementById('enhSharpVal').textContent=this.value" class="w-full accent-blue-600" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Kontras: <span id="enhContrastVal">110</span>%</label>
+            <input type="range" id="enhContrast" min="80" max="150" value="110" oninput="document.getElementById('enhContrastVal').textContent=this.value" class="w-full accent-blue-600" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Kecerahan: <span id="enhBrightVal">103</span>%</label>
+            <input type="range" id="enhBright" min="80" max="140" value="103" oninput="document.getElementById('enhBrightVal').textContent=this.value" class="w-full accent-blue-600" />
+          </div>
+        </div>
+
+        <button onclick="processEnhance()" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Jernihkan &amp; Simpan ke Drive
+        </button>
+      </section>
+
+      <!-- 7. REMOVE BACKGROUND -->
+      <section id="panel-removebg" class="panel hidden p-4 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b pb-3">
+          <h2 class="text-base sm:text-lg font-semibold">Remove Background (Rapi &amp; Bisa Diatur)</h2>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">PNG</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Pilih Foto</label>
+            <input type="file" id="bgInput" accept="image/*" onchange="loadBgPreview()" class="mt-1 block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Nama File Hasil (opsional)</label>
+            <input type="text" id="bgCustomName" placeholder="Contoh: foto-tanpa-bg" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Warna Background yang Dihapus</label>
+            <div class="flex items-center gap-2 mt-1">
+              <input type="color" id="bgColor" value="#ffffff" onchange="renderBgRemoval()" class="h-9 w-14 border rounded cursor-pointer" />
+              <button type="button" onclick="pickCornerBgColor()" class="text-xs px-3 py-2 border rounded-lg bg-slate-50 hover:bg-slate-100">Deteksi Sudut</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Toleransi Hapus Warna: <span id="bgTolVal">38</span></label>
+            <input type="range" id="bgTolerance" min="5" max="150" value="38" oninput="document.getElementById('bgTolVal').textContent=this.value; renderBgRemoval();" class="w-full accent-blue-600" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Kehalusan Tepi (Feather): <span id="bgFeatherVal">18</span></label>
+            <input type="range" id="bgFeather" min="0" max="60" value="18" oninput="document.getElementById('bgFeatherVal').textContent=this.value; renderBgRemoval();" class="w-full accent-blue-600" />
+          </div>
+        </div>
+
+        <div class="checker-bg border rounded-xl p-4 flex items-center justify-center min-h-[260px]">
+          <canvas id="bgCanvas" class="max-w-full max-h-[380px] rounded"></canvas>
+        </div>
+
+        <button onclick="saveBgRemoved()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+          Simpan PNG Transparan ke Drive
+        </button>
+      </section>
+
+      <!-- Kotak Status & Tombol Simpan ke Perangkat -->
+      <div id="statusBox" class="hidden mx-4 sm:mx-5 mb-5 p-4 rounded-xl bg-slate-100 border text-sm"></div>
+    </main>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="toast fixed bottom-5 right-5 bg-[#0f2942] text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none z-50"></div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // === SETUP PWA (ICON + MANIFEST + SERVICE WORKER) ===
+    const appIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#ffffff"/><rect x="42" y="26" width="96" height="124" rx="14" fill="#f8fafc" stroke="#0f2942" stroke-width="10"/><path d="M64 56h50M64 80h32" stroke="#0ea5e9" stroke-width="10" stroke-linecap="round"/><rect x="62" y="102" width="84" height="58" rx="12" fill="#0f2942"/><circle cx="104" cy="131" r="18" fill="#0ea5e9" stroke="#ffffff" stroke-width="7"/><circle cx="132" cy="116" r="6" fill="#f59e0b"/></svg>`;
+    const appIconDataUrl = 'data:image/svg+xml;base64,' + btoa(appIconSvg);
+    document.getElementById('faviconLink').href = appIconDataUrl;
+    document.getElementById('appleIconLink').href = appIconDataUrl;
+
+    const pwaManifest = {
+      name: 'Dokumen & Foto - Kredibel & Profesional',
+      short_name: 'Dokumen & Foto',
+      description: 'Portal manajemen, konversi, kompresi, dan penggabungan dokumen & foto profesional.',
+      start_url: location.href,
+      display: 'standalone',
+      background_color: '#f8fafc',
+      theme_color: '#0f2942',
+      icons: [
+        { src: appIconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+        { src: appIconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(pwaManifest)], { type: 'application/manifest+json' });
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      const swCode = `
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => self.clients.claim());
+        self.addEventListener('fetch', (e) => {
+          if (e.request.method !== 'GET') return;
+          e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('btnInstallHeader').classList.remove('hidden');
+      document.getElementById('btnInstallHeader').classList.add('flex');
+      document.getElementById('installDrawerWrap').classList.remove('hidden');
+    });
+
+    async function installApp() {
+      if (!deferredPrompt) {
+        showToast('Buka menu browser (⋮) lalu pilih "Tambahkan ke layar utama"');
+        return;
+      }
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById('btnInstallHeader').classList.add('hidden');
+        document.getElementById('installDrawerWrap').classList.add('hidden');
+      }
+      deferredPrompt = null;
+    }
+
+    // Muat nama pengguna yang tersimpan
+    const savedUserName = localStorage.getItem('docfoto_username');
+    if (savedUserName) {
+      document.getElementById('userNameInput').value = savedUserName;
+    }
+
+    let splitPdfDoc = null, splitTotalPages = 0, selectedPages = new Set(), splitSubMode = 'pages', extractMode = 'select';
+    let mergeItems = [];
+    let draggedMergeId = null;
+    let bgLoadedImg = null, bgFileName = 'removed_bg.png';
+    let generatedFiles = [];
+
+    function toggleDrawer(open) {
+      const backdrop = document.getElementById('drawerBackdrop');
+      const drawer = document.getElementById('navDrawer');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        requestAnimationFrame(() => drawer.classList.remove('translate-x-full'));
+      } else {
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => backdrop.classList.add('hidden'), 200);
+      }
+    }
+
+    function selectTabFromDrawer(name) {
+      switchTab(name);
+      toggleDrawer(false);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.remove('hidden');
+      document.getElementById('tab-' + name).classList.add('active');
+      document.getElementById('statusBox').classList.add('hidden');
+      document.getElementById('userNameWrap').classList.toggle('hidden', name === 'beranda');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleDocScale() {
+      const mode = document.getElementById('docMode').value;
+      document.getElementById('docScaleWrap').classList.toggle('hidden', mode !== 'pdf_to_png' && mode !== 'pdf_to_jpg');
+    }
+
+    function toggleEnhMode() {
+      const mode = document.getElementById('enhMode').value;
+      document.getElementById('enhInput').accept = mode === 'photo4k' ? 'image/*' : 'video/*';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 3000);
+    }
+
+    function getSafeName(customInputId, fallbackName, ext) {
+      const raw = document.getElementById(customInputId)?.value.trim() || '';
+      const base = raw
+        ? raw.replace(/[\\/:*?"<>|]+/g, '_').replace(/\.[^/.]+$/, '')
+        : fallbackName.replace(/\.[^/.]+$/, '');
+      return base + ext;
+    }
+
+    function resolveOrientation(mode, srcW, srcH) {
+      if (mode === 'landscape') return 'landscape';
+      if (mode === 'portrait') return 'portrait';
+      return srcW >= srcH ? 'landscape' : 'portrait';
+    }
+
+    function setStatus(html, isError = false) {
+      const box = document.getElementById('statusBox');
+      box.className = `mx-4 sm:mx-5 mb-5 p-4 rounded-xl border text-sm ${isError ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-800'}`;
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function downloadLocal(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function downloadSavedFile(index) {
+      const item = generatedFiles[index];
+      if (item) downloadLocal(item.blob, item.fileName);
+    }
+
+    function renderResultBox(title, items) {
+      generatedFiles = items;
+      const rows = items.map((it, i) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-green-200 rounded-lg p-2.5 mt-2">
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-800 truncate text-xs sm:text-sm">${it.fileName}</div>
+            ${it.sizeKB ? `<div class="text-[11px] text-slate-500">Ukuran: ${it.sizeKB} KB</div>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${it.blob ? `
+              <button type="button" onclick="downloadSavedFile(${i})" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+                Simpan di HP / Laptop
+              </button>` : ''}
+            ${it.driveUrl ? `
+              <a href="${it.driveUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+                Buka di Drive
+              </a>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      setStatus(`<div class="font-semibold">${title}</div>${rows}`);
+    }
+
+    async function sendToDrive(blob, fileName, action = 'save') {
+      const userName = (document.getElementById('userNameInput')?.value || '').trim();
+      if (!userName) {
+        throw new Error('Silakan isi "Nama Anda" terlebih dahulu di bagian atas sebelum melakukan konversi.');
+      }
+
+      showToast('Mengunggah ke Google Drive & mencatat ke Database...');
+      const base64 = await blobToBase64(blob);
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action,
+          userName,
+          fileName,
+          mimeType: blob.type || 'application/octet-stream',
+          base64
+        })
+      });
+      const json = await res.json();
+      if (json.status !== 'success') throw new Error(json.message);
+      return json;
+    }
+
+    // 1. KONVERSI FOTO
+    async function processImage() {
+      try {
+        const file = document.getElementById('imgInput').files[0];
+        if (!file) return alert('Pilih foto terlebih dahulu!');
+        const format = document.getElementById('imgFormat').value;
+        const orientMode = document.getElementById('imgOrientation').value;
+        const quality = parseInt(document.getElementById('imgQuality').value) / 100;
+        let targetW = parseInt(document.getElementById('imgWidth').value) || 0;
+        let targetH = parseInt(document.getElementById('imgHeight').value) || 0;
+        const targetKB = parseFloat(document.getElementById('imgTargetKB').value);
+
+        const img = new Image();
+        img.src = URL.createObjectURL(file);
+        await new Promise(r => img.onload = r);
+
+        const orient = resolveOrientation(orientMode, img.width, img.height);
+        let w = img.width, h = img.height;
+
+        if (targetW && targetH) {
+          if (orient === 'landscape' && targetW < targetH) [targetW, targetH] = [targetH, targetW];
+          if (orient === 'portrait' && targetH < targetW) [targetW, targetH] = [targetH, targetW];
+          w = targetW; h = targetH;
+        } else if (targetW) {
+          if (orient === 'portrait') {
+            h = targetW;
+            w = Math.max(1, Math.round(img.width * (h / img.height)));
+          } else {
+            w = targetW;
+            h = Math.max(1, Math.round(img.height * (w / img.width)));
+          }
+        } else if (targetH) {
+          if (orient === 'landscape') {
+            w = targetH;
+            h = Math.max(1, Math.round(img.height * (w / img.width)));
+          } else {
+            h = targetH;
+            w = Math.max(1, Math.round(img.width * (h / img.height)));
+          }
+        } else {
+          if (orient === 'landscape' && w < h) [w, h] = [h, w];
+          if (orient === 'portrait' && h < w) [w, h] = [h, w];
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+
+        let blob;
+        if (targetKB && targetKB > 0 && format === 'image/jpeg') {
+          let minQ = 0.05, maxQ = 0.98, bestBlob = null;
+          for (let i = 0; i < 7; i++) {
+            const midQ = (minQ + maxQ) / 2;
+            const testBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', midQ));
+            if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
+            else { maxQ = midQ; }
+          }
+          blob = bestBlob || await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.05));
+        } else {
+          blob = await new Promise(r => canvas.toBlob(r, format, quality));
+        }
+
+        const ext = format === 'image/png' ? '.png' : '.jpg';
+        const outName = getSafeName('imgCustomName', file.name + '_' + orient, ext);
+        const drive = await sendToDrive(blob, outName, 'save');
+        renderResultBox(`Konversi foto (${orient}, ${w}×${h}) berhasil & tersimpan ke Google Drive:`, [
+          { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
+        ]);
+      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+    }
+
+    // 2. KONVERSI DOKUMEN
+    async function processDocument() {
+      try {
+        const file = document.getElementById('docInput').files[0];
+        if (!file) return alert('Pilih dokumen terlebih dahulu!');
+        const mode = document.getElementById('docMode').value;
+
+        if (mode === 'pdf_to_png' || mode === 'pdf_to_jpg') {
+          const scale = parseFloat(document.getElementById('docScale').value) || 2.0;
+          const quality = (parseInt(document.getElementById('docQuality').value) || 92) / 100;
+          const mime = mode === 'pdf_to_png' ? 'image/png' : 'image/jpeg';
+          const ext = mode === 'pdf_to_png' ? '.png' : '.jpg';
+
+          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          const results = [];
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const vp = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = vp.width; canvas.height = vp.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+            const blob = await new Promise(r => canvas.toBlob(r, mime, quality));
+            const outName = getSafeName('docCustomName', file.name, `_hal_${i}${ext}`);
+            const drive = await sendToDrive(blob, outName, 'save');
+            results.push({ fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) });
+          }
+          renderResultBox(`Berhasil konversi ${pdf.numPages} halaman ke gambar:`, results);
+        } else {
+          const ext = mode === 'pdf_to_word' ? '.docx' : '.xlsx';
+          const targetName = getSafeName('docCustomName', file.name, ext);
+          const drive = await sendToDrive(file, targetName, mode);
+          renderResultBox('Konversi dokumen berhasil & tersimpan ke Google Drive:', [
+            { fileName: drive.fileName, blob: null, driveUrl: drive.fileUrl }
+          ]);
+        }
+      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+    }
+
+    // 3. KOMPRES PDF
+    async function buildCompressedPdf(canvases, quality) {
+      const newPdf = await PDFLib.PDFDocument.create();
+      for (const item of canvases) {
+        const jpgBlob = await new Promise(r => item.canvas.toBlob(r, 'image/jpeg', quality));
+        const jpgImg = await newPdf.embedJpg(await jpgBlob.arrayBuffer());
+        const newPage = newPdf.addPage([item.width, item.height]);
+        newPage.drawImage(jpgImg, { x: 0, y: 0, width: item.width, height: item.height });
+      }
+      return new Blob([await newPdf.save()], { type: 'application/pdf' });
+    }
+
+    async function compressPDF() {
+      try {
+        const file = document.getElementById('compressInput').files[0];
+        if (!file) return alert('Pilih file PDF terlebih dahulu!');
+        const manualQuality = parseInt(document.getElementById('compQuality').value) / 100;
+        const targetKB = parseFloat(document.getElementById('compTargetKB').value);
+        const scale = parseFloat(document.getElementById('compScale').value);
+
+        setStatus('Sedang mengompres PDF agar ukuran pas & kualitas tetap tajam...');
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const canvases = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const vp = page.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width; canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          canvases.push({ canvas, width: vp.width, height: vp.height });
+        }
+
+        let outBlob;
+        if (targetKB && targetKB > 0) {
+          let minQ = 0.15, maxQ = 0.92, bestBlob = null;
+          for (let iter = 0; iter < 6; iter++) {
+            const midQ = (minQ + maxQ) / 2;
+            const testBlob = await buildCompressedPdf(canvases, midQ);
+            if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
+            else { maxQ = midQ; }
+          }
+          outBlob = bestBlob || await buildCompressedPdf(canvases, 0.15);
+        } else {
+          outBlob = await buildCompressedPdf(canvases, manualQuality);
+        }
+
+        const outName = getSafeName('compCustomName', file.name + '_compressed', '.pdf');
+        const drive = await sendToDrive(outBlob, outName, 'save');
+        renderResultBox('Kompres PDF berhasil & tersimpan ke Google Drive:', [
+          { fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) }
+        ]);
+      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+    }
+
+    // 4. PEMISAH PDF
+    function setSplitSubMode(mode) {
+      splitSubMode = mode;
+      ['range', 'pages', 'size'].forEach(m => {
+        const el = document.getElementById('submode-' + m);
+        el.classList.toggle('bg-slate-50', m === mode);
+        el.classList.toggle('text-slate-900', m === mode);
+      });
+      document.getElementById('splitPagesOptions').classList.toggle('hidden', mode === 'size');
+      document.getElementById('splitSizeOptions').classList.toggle('hidden', mode !== 'size');
+    }
+
+    function setExtractMode(mode) {
+      extractMode = mode;
+      document.getElementById('btnExtractAll').classList.toggle('active', mode === 'all');
+      document.getElementById('btnExtractSelect').classList.toggle('active', mode === 'select');
+      if (mode === 'all' && splitTotalPages > 0) {
+        selectedPages = new Set(Array.from({ length: splitTotalPages }, (_, i) => i + 1));
+        updateGridChecks();
+        updateRangeFromSelection();
+      }
+    }
+
+    function updateRangeFromSelection() {
+      const sorted = Array.from(selectedPages).sort((a, b) => a - b);
+      if (sorted.length === 0) { document.getElementById('splitRange').value = ''; return; }
+      let ranges = [], start = sorted[0], end = sorted[0];
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] === end + 1) { end = sorted[i]; }
+        else { ranges.push(start === end ? `${start}` : `${start}-${end}`); start = end = sorted[i]; }
+      }
+      ranges.push(start === end ? `${start}` : `${start}-${end}`);
+      document.getElementById('splitRange').value = ranges.join(',');
+    }
+
+    function syncRangeToSelection() {
+      if (!splitTotalPages) return;
+      const text = document.getElementById('splitRange').value;
+      selectedPages.clear();
+      text.split(',').forEach(part => {
+        const [s, e] = part.trim().split('-').map(n => parseInt(n));
+        if (!isNaN(s) && !isNaN(e)) {
+          for (let p = s; p <= Math.min(e, splitTotalPages); p++) if (p >= 1) selectedPages.add(p);
+        } else if (!isNaN(s) && s >= 1 && s <= splitTotalPages) { selectedPages.add(s); }
+      });
+      updateGridChecks();
+    }
+
+    function updateGridChecks() {
+      document.querySelectorAll('.page-card').forEach(card => {
+        const p = parseInt(card.dataset.page);
+        const isSel = selectedPages.has(p);
+        card.classList.toggle('selected', isSel);
+        card.querySelector('.check-badge').classList.toggle('hidden', !isSel);
+      });
+    }
+
+    async function loadSplitPreview() {
+      const file = document.getElementById('splitInput').files[0];
+      if (!file) return;
+      const grid = document.getElementById('splitPreviewGrid');
+      grid.innerHTML = '<div class="col-span-full text-center py-10 text-sm text-slate-500">Memuat pratinjau halaman...</div>';
+
+      splitPdfDoc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      splitTotalPages = splitPdfDoc.numPages;
+      document.getElementById('splitPageInfo').textContent = `Total: ${splitTotalPages} halaman`;
+
+      selectedPages = new Set(Array.from({ length: splitTotalPages }, (_, i) => i + 1));
+      grid.innerHTML = '';
+
+      for (let i = 1; i <= splitTotalPages; i++) {
+        const page = await splitPdfDoc.getPage(i);
+        const vp = page.getViewport({ scale: 0.45 });
+        const card = document.createElement('div');
+        card.className = 'page-card selected relative bg-white border border-slate-200 rounded-xl p-2 cursor-pointer flex flex-col items-center hover:shadow-sm';
+        card.dataset.page = i;
+        card.onclick = () => {
+          if (selectedPages.has(i)) selectedPages.delete(i);
+          else selectedPages.add(i);
+          setExtractMode('select');
+          updateGridChecks();
+          updateRangeFromSelection();
+        };
+        const badge = document.createElement('div');
+        badge.className = 'check-badge absolute -top-2 -left-2 w-6 h-6 rounded-full bg-green-500 text-white text-xs font-bold flex items-center justify-center shadow';
+        badge.textContent = '✓';
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width; canvas.height = vp.height;
+        canvas.className = 'w-full h-auto rounded border border-slate-100';
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        const label = document.createElement('span');
+        label.className = 'mt-2 text-xs font-medium text-slate-600';
+        label.textContent = i;
+        card.append(badge, canvas, label);
+        grid.appendChild(card);
+      }
+      updateRangeFromSelection();
+    }
+
+    async function splitPDF() {
+      try {
+        const file = document.getElementById('splitInput').files[0];
+        if (!file) return alert('Pilih file PDF terlebih dahulu!');
+        const srcPdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+        const mergeOutput = document.getElementById('splitMergeCheckbox').checked;
+
+        if (splitSubMode === 'size') {
+          const maxKB = parseFloat(document.getElementById('splitMaxKB').value) || 500;
+          let part = 1, currentPdf = await PDFLib.PDFDocument.create(), results = [];
+          for (let i = 0; i < srcPdf.getPageCount(); i++) {
+            const [copied] = await currentPdf.copyPages(srcPdf, [i]);
+            currentPdf.addPage(copied);
+            if ((await currentPdf.save()).byteLength / 1024 > maxKB && currentPdf.getPageCount() > 1) {
+              currentPdf.removePage(currentPdf.getPageCount() - 1);
+              const outBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
+              const outName = getSafeName('splitCustomName', file.name, `_part${part++}.pdf`);
+              const d = await sendToDrive(outBlob, outName, 'save');
+              results.push({ fileName: d.fileName, blob: outBlob, driveUrl: d.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) });
+              currentPdf = await PDFLib.PDFDocument.create();
+              const [retry] = await currentPdf.copyPages(srcPdf, [i]);
+              currentPdf.addPage(retry);
+            }
+          }
+          const lastBlob = new Blob([await currentPdf.save()], { type: 'application/pdf' });
+          const lastName = getSafeName('splitCustomName', file.name, `_part${part}.pdf`);
+          const d = await sendToDrive(lastBlob, lastName, 'save');
+          results.push({ fileName: d.fileName, blob: lastBlob, driveUrl: d.fileUrl, sizeKB: (lastBlob.size / 1024).toFixed(1) });
+          renderResultBox('PDF berhasil dipecah berdasarkan ukuran:', results);
+          return;
+        }
+
+        const indices = Array.from(selectedPages).sort((a, b) => a - b).map(p => p - 1);
+        if (indices.length === 0) return alert('Pilih minimal 1 halaman!');
+
+        if (mergeOutput) {
+          const newPdf = await PDFLib.PDFDocument.create();
+          (await newPdf.copyPages(srcPdf, indices)).forEach(p => newPdf.addPage(p));
+          const outBlob = new Blob([await newPdf.save()], { type: 'application/pdf' });
+          const outName = getSafeName('splitCustomName', file.name + '_split', '.pdf');
+          const drive = await sendToDrive(outBlob, outName, 'save');
+          renderResultBox('PDF berhasil dipisah & tersimpan ke Google Drive:', [
+            { fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) }
+          ]);
+        } else {
+          const results = [];
+          for (const idx of indices) {
+            const singlePdf = await PDFLib.PDFDocument.create();
+            const [p] = await singlePdf.copyPages(srcPdf, [idx]);
+            singlePdf.addPage(p);
+            const outBlob = new Blob([await singlePdf.save()], { type: 'application/pdf' });
+            const outName = getSafeName('splitCustomName', file.name, `_hal_${idx + 1}.pdf`);
+            const drive = await sendToDrive(outBlob, outName, 'save');
+            results.push({ fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) });
+          }
+          renderResultBox(`Berhasil dipisah menjadi ${indices.length} file:`, results);
+        }
+      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+    }
+
+    // 5. GABUNG PDF
+    async function addMergeFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      for (const file of fileList) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+        const page = await pdf.getPage(1);
+        const vp = page.getViewport({ scale: 0.35 });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width; canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        mergeItems.push({
+          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          file, bytes, thumbUrl: canvas.toDataURL('image/jpeg', 0.8)
+        });
+      }
+      renderMergeGrid();
+      document.getElementById('mergeInput').value = '';
+    }
+
+    function sortMergeFiles() {
+      mergeItems.sort((a, b) => a.file.name.localeCompare(b.file.name, 'id', { sensitivity: 'base' }));
+      renderMergeGrid();
+    }
+
+    function clearMergeFiles() { mergeItems = []; renderMergeGrid(); }
+    function removeMergeItem(id) { mergeItems = mergeItems.filter(item => item.id !== id); renderMergeGrid(); }
+
+    function renderMergeGrid() {
+      const grid = document.getElementById('mergePreviewGrid');
+      const badge = document.getElementById('mergeCountBadge');
+      const info = document.getElementById('mergeTotalInfo');
+
+      badge.textContent = mergeItems.length;
+      badge.classList.toggle('hidden', mergeItems.length === 0);
+      info.textContent = `${mergeItems.length} file dipilih`;
+
+      if (mergeItems.length === 0) {
+        grid.innerHTML = `<div onclick="document.getElementById('mergeInput').click()" class="col-span-full text-center text-slate-500 text-sm py-20 border-2 border-dashed border-slate-300 rounded-xl bg-white cursor-pointer hover:border-red-400 transition">
+          Klik untuk memilih 2 atau lebih file PDF, lalu seret kartu untuk mengatur urutan
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = '';
+      mergeItems.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'merge-card relative bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm cursor-grab active:cursor-grabbing flex flex-col items-center group';
+        card.draggable = true;
+        card.dataset.id = item.id;
+        card.addEventListener('dragstart', () => { draggedMergeId = item.id; card.classList.add('dragging'); });
+        card.addEventListener('dragend', () => {
+          draggedMergeId = null;
+          document.querySelectorAll('.merge-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
+        });
+        card.addEventListener('dragover', (e) => { e.preventDefault(); if (draggedMergeId !== item.id) card.classList.add('drag-over'); });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault(); card.classList.remove('drag-over');
+          if (!draggedMergeId || draggedMergeId === item.id) return;
+          const fromIdx = mergeItems.findIndex(x => x.id === draggedMergeId);
+          const toIdx = mergeItems.findIndex(x => x.id === item.id);
+          const [moved] = mergeItems.splice(fromIdx, 1);
+          mergeItems.splice(toIdx, 0, moved);
+          renderMergeGrid();
+        });
+
+        const orderTag = document.createElement('span');
+        orderTag.className = 'absolute top-1.5 left-1.5 bg-slate-800/80 text-white text-[10px] font-bold px-1.5 py-0.5 rounded';
+        orderTag.textContent = idx + 1;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-xs opacity-0 group-hover:opacity-100 transition flex items-center justify-center';
+        delBtn.textContent = '×';
+        delBtn.onclick = (e) => { e.stopPropagation(); removeMergeItem(item.id); };
+
+        const img = document.createElement('img');
+        img.src = item.thumbUrl;
+        img.className = 'w-full h-36 object-contain rounded border border-slate-100 bg-slate-50';
+
+        const title = document.createElement('div');
+        title.className = 'mt-2 w-full text-[11px] font-medium text-slate-700 truncate text-center';
+        title.title = item.file.name;
+        title.textContent = item.file.name;
+
+        card.append(orderTag, delBtn, img, title);
+        grid.appendChild(card);
+      });
+    }
+
+    async function mergePDF() {
+      try {
+        if (mergeItems.length < 2) return alert('Pilih minimal 2 file PDF!');
+        const targetKB = parseFloat(document.getElementById('mergeTargetKB').value);
+        const hdScale = parseFloat(document.getElementById('mergeHdScale').value) || 2.5;
+
+        const merged = await PDFLib.PDFDocument.create();
+        for (const item of mergeItems) {
+          const pdf = await PDFLib.PDFDocument.load(item.bytes.slice());
+          (await merged.copyPages(pdf, pdf.getPageIndices())).forEach(p => merged.addPage(p));
+        }
+        let outBlob = new Blob([await merged.save()], { type: 'application/pdf' });
+
+        if (targetKB && targetKB > 0 && (outBlob.size / 1024) > targetKB) {
+          setStatus(`Mengoptimalkan gabungan PDF ke target ±${targetKB} KB (HD ${hdScale}x)...`);
+          const pdfJs = await pdfjsLib.getDocument({ data: await outBlob.arrayBuffer() }).promise;
+          const canvases = [];
+          for (let i = 1; i <= pdfJs.numPages; i++) {
+            const page = await pdfJs.getPage(i);
+            const vp = page.getViewport({ scale: hdScale });
+            const canvas = document.createElement('canvas');
+            canvas.width = vp.width; canvas.height = vp.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+            canvases.push({ canvas, width: vp.width, height: vp.height });
+          }
+
+          let minQ = 0.35, maxQ = 0.95, bestBlob = null;
+          for (let iter = 0; iter < 6; iter++) {
+            const midQ = (minQ + maxQ) / 2;
+            const testBlob = await buildCompressedPdf(canvases, midQ);
+            if (testBlob.size / 1024 <= targetKB) { bestBlob = testBlob; minQ = midQ; }
+            else { maxQ = midQ; }
+          }
+          outBlob = bestBlob || await buildCompressedPdf(canvases, 0.35);
+        }
+
+        const outName = getSafeName('mergeCustomName', 'gabungan_' + Date.now(), '.pdf');
+        const drive = await sendToDrive(outBlob, outName, 'save');
+        renderResultBox(`Berhasil menggabungkan ${mergeItems.length} PDF:`, [
+          { fileName: drive.fileName, blob: outBlob, driveUrl: drive.fileUrl, sizeKB: (outBlob.size / 1024).toFixed(1) }
+        ]);
+      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+    }
+
+    // 6. JERNIHKAN FOTO (4K) & VIDEO (8K)
+    function applySharpen(ctx, w, h, amount) {
+      if (amount <= 0) return;
+      const src = ctx.getImageData(0, 0, w, h);
+      const dst = ctx.createImageData(w, h);
+      const d = src.data, o = dst.data, k = amount;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = (y * w + x) * 4;
+          for (let c = 0; c < 3; c++) {
+            const val = d[i + c] * (1 + 4 * k) - k * (d[i - 4 + c] + d[i + 4 + c] + d[i - w * 4 + c] + d[i + w * 4 + c]);
+            o[i + c] = Math.min(255, Math.max(0, val));
+          }
+          o[i + 3] = d[i + 3];
+        }
+      }
+      ctx.putImageData(dst, 0, 0);
+    }
+
+    async function processEnhance() {
+      try {
+        const mode = document.getElementById('enhMode').value;
+        const orientMode = document.getElementById('enhOrientation').value;
+        const file = document.getElementById('enhInput').files[0];
+        if (!file) return alert('Pilih file terlebih dahulu!');
+        const sharp = parseInt(document.getElementById('enhSharp').value) / 100;
+        const contrast = document.getElementById('enhContrast').value;
+        const bright = document.getElementById('enhBright').value;
+
+        if (mode === 'photo4k') {
+          setStatus('Menjernihkan foto ke resolusi 4K...');
+          const img = new Image();
+          img.src = URL.createObjectURL(file);
+          await new Promise(r => img.onload = r);
+
+          const orient = resolveOrientation(orientMode, img.width, img.height);
+          const maxW = orient === 'landscape' ? 3840 : 2160;
+          const maxH = orient === 'landscape' ? 2160 : 3840;
+          const ratio = Math.min(maxW / img.width, maxH / img.height);
+          const w = Math.max(1, Math.round(img.width * ratio));
+          const h = Math.max(1, Math.round(img.height * ratio));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.filter = `contrast(${contrast}%) brightness(${bright}%) saturate(108%)`;
+          ctx.drawImage(img, 0, 0, w, h);
+          ctx.filter = 'none';
+          if (sharp > 0) applySharpen(ctx, w, h, sharp * 0.6);
+
+          const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+          const outName = getSafeName('enhCustomName', file.name + `_4K_${orient}`, '.png');
+          const drive = await sendToDrive(blob, outName, 'save');
+          renderResultBox(`Foto 4K (${orient}, ${w}×${h}) berhasil & tersimpan ke Google Drive:`, [
+            { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
+          ]);
+        } else {
+          setStatus('Memproses Video ke 8K (mohon tunggu sampai pemutaran selesai)...');
+          const video = document.createElement('video');
+          video.src = URL.createObjectURL(file);
+          video.muted = true;
+          await new Promise(r => video.onloadedmetadata = r);
+
+          const orient = resolveOrientation(orientMode, video.videoWidth || 16, video.videoHeight || 9);
+          const canvas = document.createElement('canvas');
+          canvas.width = orient === 'landscape' ? 7680 : 4320;
+          canvas.height = orient === 'landscape' ? 4320 : 7680;
+          const ctx = canvas.getContext('2d');
+
+          const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : 'video/webm';
+          const stream = canvas.captureStream(30);
+          const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 20000000 });
+          const chunks = [];
+          recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+          recorder.start();
+          await video.play();
+          const drawFrame = () => {
+            if (video.paused || video.ended) return;
+            ctx.filter = `contrast(${contrast}%) brightness(${bright}%) saturate(108%)`;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            requestAnimationFrame(drawFrame);
+          };
+          drawFrame();
+
+          await new Promise(r => video.onended = r);
+          video.pause();
+          recorder.stop();
+          await new Promise(r => recorder.onstop = r);
+
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const outName = getSafeName('enhCustomName', file.name + `_8K_${orient}`, '.webm');
+          const drive = await sendToDrive(blob, outName, 'save');
+          renderResultBox(`Video 8K (${orient}, ${canvas.width}×${canvas.height}) berhasil & tersimpan ke Google Drive:`, [
+            { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
+          ]);
+        }
+      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+    }
+
+    // 7. REMOVE BACKGROUND
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function loadBgPreview() {
+      const file = document.getElementById('bgInput').files[0];
+      if (!file) return;
+      bgFileName = file.name.replace(/\.[^/.]+$/, '') + '_nobg.png';
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      img.onload = () => { bgLoadedImg = img; renderBgRemoval(); };
+    }
+
+    function pickCornerBgColor() {
+      if (!bgLoadedImg) return;
+      const c = document.createElement('canvas');
+      c.width = bgLoadedImg.width; c.height = bgLoadedImg.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(bgLoadedImg, 0, 0);
+      const px = ctx.getImageData(2, 2, 1, 1).data;
+      document.getElementById('bgColor').value = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+      renderBgRemoval();
+    }
+
+    function renderBgRemoval() {
+      if (!bgLoadedImg) return;
+      const canvas = document.getElementById('bgCanvas');
+      canvas.width = bgLoadedImg.width; canvas.height = bgLoadedImg.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bgLoadedImg, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      const target = hexToRgb(document.getElementById('bgColor').value);
+      const tol = parseFloat(document.getElementById('bgTolerance').value);
+      const feather = parseFloat(document.getElementById('bgFeather').value);
+
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.hypot(d[i] - target.r, d[i + 1] - target.g, d[i + 2] - target.b);
+        if (dist <= tol) d[i + 3] = 0;
+        else if (feather > 0 && dist <= tol + feather) d[i + 3] = Math.round(((dist - tol) / feather) * 255);
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    async function saveBgRemoved() {
+      try {
+        if (!bgLoadedImg) return alert('Pilih foto terlebih dahulu!');
+        const canvas = document.getElementById('bgCanvas');
+        const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+        const outName = getSafeName('bgCustomName', bgFileName, '.png');
+        const drive = await sendToDrive(blob, outName, 'save');
+        renderResultBox('Remove BG berhasil & tersimpan ke Google Drive:', [
+          { fileName: drive.fileName, blob, driveUrl: drive.fileUrl, sizeKB: (blob.size / 1024).toFixed(1) }
+        ]);
+      } catch (e) { setStatus('Gagal: ' + e.message, true); }
+    }
+  </script>
+</body>
+</html>
