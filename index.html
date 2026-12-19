@@ -9,9 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Dokumen & Foto" />
   <title>Dokumen &amp; Foto - Kredibel &amp; Profesional</title>
 
-  <!-- Favicon & App Icon (SVG inline) -->
+  <!-- PWA Manifest & App Icons -->
+  <link rel="manifest" href="./manifest.json" />
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="" />
-  <link id="appleIconLink" rel="apple-touch-icon" href="" />
+  <link id="appleIconLink" rel="apple-touch-icon" href="./logo-mwr.png" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Library PDF.js, pdf-lib & JSZip -->
@@ -962,42 +963,12 @@
       return 'data:image/svg+xml;base64,' + btoa(bin);
     }
 
-    // === SETUP PWA (ICON + MANIFEST + SERVICE WORKER) ===
+    // === SETUP PWA (FAVICON SVG + EXTERNAL MANIFEST & SERVICE WORKER) ===
     const appIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#ffffff"/><rect x="42" y="26" width="96" height="124" rx="14" fill="#f8fafc" stroke="#0f2942" stroke-width="10"/><path d="M64 56h50M64 80h32" stroke="#0ea5e9" stroke-width="10" stroke-linecap="round"/><rect x="62" y="102" width="84" height="58" rx="12" fill="#0f2942"/><circle cx="104" cy="131" r="18" fill="#0ea5e9" stroke="#ffffff" stroke-width="7"/><circle cx="132" cy="116" r="6" fill="#f59e0b"/></svg>`;
-    const appIconDataUrl = svgToDataUrl(appIconSvg);
-    document.getElementById('faviconLink').href = appIconDataUrl;
-    document.getElementById('appleIconLink').href = appIconDataUrl;
-
-    const pwaManifest = {
-      name: 'Dokumen & Foto - Kredibel & Profesional',
-      short_name: 'Dokumen & Foto',
-      description: 'Portal manajemen, konversi, kompresi, dan penggabungan dokumen & foto profesional.',
-      start_url: location.href,
-      display: 'standalone',
-      background_color: '#f8fafc',
-      theme_color: '#0f2942',
-      icons: [
-        { src: appIconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-        { src: appIconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-      ]
-    };
-    const manifestBlob = new Blob([JSON.stringify(pwaManifest)], { type: 'application/manifest+json' });
-    const manifestLink = document.createElement('link');
-    manifestLink.rel = 'manifest';
-    manifestLink.href = URL.createObjectURL(manifestBlob);
-    document.head.appendChild(manifestLink);
+    document.getElementById('faviconLink').href = svgToDataUrl(appIconSvg);
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      const swCode = `
-        self.addEventListener('install', (e) => self.skipWaiting());
-        self.addEventListener('activate', (e) => self.clients.claim());
-        self.addEventListener('fetch', (e) => {
-          if (e.request.method !== 'GET') return;
-          e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-        });
-      `;
-      const swBlob = new Blob([swCode], { type: 'application/javascript' });
-      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     let deferredPrompt = null;
@@ -1160,7 +1131,6 @@
 
     function estimateZipBytes(files) {
       const rawTotal = files.reduce((acc, it) => acc + (it?.blob?.size || 0), 0);
-      // Estimasi konservatif DEFLATE (~72% dari ukuran mentah + overhead header ZIP)
       return Math.round(rawTotal * 0.72 + files.length * 160 + 128);
     }
 
