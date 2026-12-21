@@ -105,7 +105,7 @@
 
       <!-- 1. KONVERSI FOTO -->
       <section id="panel-foto" class="panel hidden p-4 sm:p-6 space-y-4">
-        <h2 class="text-lg font-semibold border-b pb-3">Konversi Foto (JPG / PNG)</h2>
+        <h2 class="text-lg font-semibold border-b pb-3">Konversi Foto</h2>
         <input type="file" id="imgInput" accept="image/*" onchange="onImageInputChange()" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
         <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -185,13 +185,13 @@
         <h2 class="text-lg font-semibold border-b pb-3">Konversi Dokumen</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <select id="docMode" onchange="onDocModeChange()" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="image_to_pdf">Gambar ke PDF (lokal, multi-file)</option>
-            <option value="pdf_to_jpg">PDF ke JPG (lokal)</option>
-            <option value="pdf_to_png">PDF ke PNG (lokal)</option>
-            <option value="pdf_to_word">PDF ke Word (.docx) — Apps Script</option>
-            <option value="pdf_to_excel">PDF ke Excel (.xlsx) — Apps Script</option>
-            <option value="word_to_excel">Word (.docx) ke Excel (.xlsx) — Apps Script</option>
-            <option value="image_to_excel">Gambar → Excel (.xlsx) — Apps Script (OCR)</option>
+            <option value="image_to_pdf">Gambar ke PDF</option>
+            <option value="pdf_to_jpg">PDF ke JPG</option>
+            <option value="pdf_to_png">PDF ke PNG</option>
+            <option value="pdf_to_word">PDF ke Word</option>
+            <option value="pdf_to_excel">PDF ke Excel</option>
+            <option value="word_to_excel">Word ke Excel</option>
+            <option value="image_to_excel">Gambar ke Excel</option>
           </select>
           <input type="text" id="docCustomName" placeholder="Nama file hasil (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
         </div>
