@@ -14,6 +14,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
   <style>
     .tab-btn.active { background: #0f2942; color: #fff; border-color: #0f2942; }
@@ -21,18 +22,9 @@
     .toast { transition: opacity 0.3s, transform 0.3s; }
     .page-card { transition: all 0.15s ease; }
     .page-card.selected { border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e; }
-    .split-mode-btn.active { border-color: #ef4444; color: #ef4444; background: #fef2f2; }
     .merge-card.dragging { opacity: 0.45; transform: scale(0.97); }
     .merge-card.drag-over { outline: 2px dashed #ef4444; outline-offset: 2px; }
     .hero-bg { background: radial-gradient(circle at 20% 20%, #e0f2fe 0%, #f8fafc 45%, #ffffff 100%); }
-    .checker-bg {
-      background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
-                        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
-                        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
-                        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
-      background-size: 20px 20px;
-      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -79,11 +71,10 @@
       <button onclick="selectTabFromDrawer('beranda')" id="tab-beranda" class="drawer-item tab-btn active w-full text-left px-3.5 py-2.5 rounded-xl text-sm">🏠 Beranda</button>
       <button onclick="selectTabFromDrawer('foto')" id="tab-foto" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">🖼️ Konversi Foto</button>
       <button onclick="selectTabFromDrawer('dokumen')" id="tab-dokumen" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">📄 Konversi Dokumen</button>
+      <button onclick="selectTabFromDrawer('editpdf')" id="tab-editpdf" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">✏️ Edit PDF</button>
       <button onclick="selectTabFromDrawer('kompres')" id="tab-kompres" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">🗜️ Kompres PDF</button>
       <button onclick="selectTabFromDrawer('split')" id="tab-split" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">✂️ Pemisah PDF</button>
       <button onclick="selectTabFromDrawer('merge')" id="tab-merge" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">📑 Gabung PDF</button>
-      <button onclick="selectTabFromDrawer('enhance')" id="tab-enhance" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">✨ Jernihkan 4K/8K</button>
-      <button onclick="selectTabFromDrawer('removebg')" id="tab-removebg" class="drawer-item tab-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm">🎭 Remove BG</button>
       <div id="installDrawerWrap" class="hidden pt-3">
         <button type="button" onclick="installApp()" class="w-full py-2.5 px-3.5 rounded-xl bg-sky-600 text-white text-sm font-semibold">📲 Install Aplikasi</button>
       </div>
@@ -102,10 +93,11 @@
             Pengelolaan <span class="text-sky-600">Dokumen</span> &amp; <span class="text-amber-500">Foto</span>
           </h1>
           <p class="text-sm sm:text-base text-slate-600">
-            Versi perbaikan: kompresi PDF cerdas (lossless + target KB), kontrol ukuran foto akurat, Remove BG AI + fallback, dan perekaman video multi-format + noise reduction.
+            Konversi foto &amp; dokumen lengkap (Gambar ↔ PDF/Excel, PDF ↔ Gambar/Word/Excel), edit PDF (rotasi, hapus halaman, teks/watermark, stempel), kompresi cerdas, pisah, dan gabung PDF.
           </p>
           <div class="flex flex-col sm:flex-row gap-3 justify-center">
-            <button type="button" onclick="switchTab('foto')" class="bg-[#0f2942] hover:bg-slate-800 text-white font-semibold py-3 px-6 rounded-xl text-sm">Mulai Konversi Foto</button>
+            <button type="button" onclick="switchTab('dokumen')" class="bg-[#0f2942] hover:bg-slate-800 text-white font-semibold py-3 px-6 rounded-xl text-sm">Konversi Dokumen</button>
+            <button type="button" onclick="switchTab('editpdf')" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 px-6 rounded-xl text-sm">Edit PDF</button>
             <button type="button" onclick="toggleDrawer(true)" class="bg-white border border-slate-200 text-[#0f2942] font-semibold py-3 px-6 rounded-xl text-sm">Buka Katalog Alat</button>
           </div>
         </div>
@@ -185,23 +177,27 @@
           <button type="button" onclick="runGuarded(this, processImage)" class="bg-[#0f2942] hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg text-sm font-medium">Konversi &amp; Unduh</button>
           <button type="button" onclick="resetFeature('foto')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
         </div>
+        <div class="result-slot" data-panel="foto"></div>
       </section>
 
       <!-- 2. KONVERSI DOKUMEN -->
       <section id="panel-dokumen" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Konversi Dokumen</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <select id="docMode" onchange="toggleDocScale()" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="pdf_to_png">PDF ke PNG (lokal)</option>
+          <select id="docMode" onchange="onDocModeChange()" class="border rounded-lg px-3 py-2 text-sm">
+            <option value="image_to_pdf">Gambar ke PDF (lokal, multi-file)</option>
             <option value="pdf_to_jpg">PDF ke JPG (lokal)</option>
+            <option value="pdf_to_png">PDF ke PNG (lokal)</option>
             <option value="pdf_to_word">PDF ke Word (.docx) — Apps Script</option>
             <option value="pdf_to_excel">PDF ke Excel (.xlsx) — Apps Script</option>
             <option value="word_to_excel">Word (.docx) ke Excel (.xlsx) — Apps Script</option>
+            <option value="image_to_excel">Gambar ke Excel (.xlsx) — lokal</option>
           </select>
           <input type="text" id="docCustomName" placeholder="Nama file hasil (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
         </div>
-        <input type="file" id="docInput" accept=".pdf,.doc,.docx" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
-        <div id="docScaleWrap" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input type="file" id="docInput" accept=".pdf,.doc,.docx,image/*" multiple class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+        <p id="docHint" class="text-xs text-slate-500">Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.</p>
+        <div id="docScaleWrap" class="hidden grid-cols-1 md:grid-cols-3 gap-3">
           <input type="number" id="docScale" step="0.2" min="0.5" max="3" value="2.0" placeholder="Skala" class="border rounded-lg px-3 py-2 text-sm" />
           <input type="number" id="docQuality" min="10" max="100" value="92" placeholder="Kualitas JPG %" class="border rounded-lg px-3 py-2 text-sm" />
           <input type="number" id="docTargetKB" placeholder="Target KB / hal (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
@@ -210,9 +206,61 @@
           <button type="button" onclick="runGuarded(this, processDocument)" class="bg-[#0f2942] text-white px-5 py-2.5 rounded-lg text-sm font-medium">Konversi Dokumen</button>
           <button type="button" onclick="resetFeature('dokumen')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
         </div>
+        <div class="result-slot" data-panel="dokumen"></div>
       </section>
 
-      <!-- 3. KOMPRES PDF -->
+      <!-- 3. EDIT PDF -->
+      <section id="panel-editpdf" class="panel hidden p-4 sm:p-6 space-y-4">
+        <h2 class="text-lg font-semibold border-b pb-3">Edit PDF (Rotasi, Hapus Halaman, Teks &amp; Stempel)</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input type="file" id="editPdfInput" accept="application/pdf" onchange="loadEditPdfPreview()" class="text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-sky-50 file:text-sky-700" />
+          <span id="editPdfInfo" class="text-xs text-slate-500">Belum ada PDF</span>
+        </div>
+
+        <div id="editPdfGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-96 overflow-y-auto p-2 bg-slate-50 rounded-xl border"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 border rounded-xl p-3.5">
+          <div>
+            <label class="text-xs text-slate-600 block mb-1">Teks / Watermark</label>
+            <input type="text" id="editPdfText" placeholder="Contoh: SALINAN / RAHASIA" class="w-full border rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600 block mb-1">Target Halaman Teks</label>
+            <input type="text" id="editPdfTextPages" placeholder="Kosong = semua, mis. 1, 3-4" class="w-full border rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600 block mb-1">Posisi Teks</label>
+            <select id="editPdfTextPos" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="bottom-center">Bawah Tengah</option>
+              <option value="top-center">Atas Tengah</option>
+              <option value="center">Tengah (Watermark)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 border rounded-xl p-3.5">
+          <div>
+            <label class="text-xs text-slate-600 block mb-1">Sisipkan Gambar / Stempel (opsional)</label>
+            <input type="file" id="editPdfStampInput" accept="image/png,image/jpeg" class="w-full text-xs" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600 block mb-1">Halaman Stempel</label>
+            <input type="number" id="editPdfStampPage" min="1" value="1" class="w-full border rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-600 block mb-1">Nama File Hasil</label>
+            <input type="text" id="editPdfCustomName" placeholder="hasil_edit (opsional)" class="w-full border rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="runGuarded(this, saveEditedPDF)" class="bg-sky-600 hover:bg-sky-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">Simpan &amp; Unduh PDF</button>
+          <button type="button" onclick="resetFeature('editpdf')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
+        </div>
+        <div class="result-slot" data-panel="editpdf"></div>
+      </section>
+
+      <!-- 4. KOMPRES PDF -->
       <section id="panel-kompres" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Kompres PDF (Cerdas: Lossless + Target KB)</h2>
         <input type="file" id="compressInput" accept="application/pdf" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
@@ -240,9 +288,10 @@
           <button type="button" onclick="runGuarded(this, compressPDF)" class="bg-[#0f2942] text-white px-5 py-2.5 rounded-lg text-sm font-medium">Kompres &amp; Unduh PDF</button>
           <button type="button" onclick="resetFeature('kompres')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
         </div>
+        <div class="result-slot" data-panel="kompres"></div>
       </section>
 
-      <!-- 4. PEMISAH PDF -->
+      <!-- 5. PEMISAH PDF -->
       <section id="panel-split" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Pemisah PDF</h2>
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -264,9 +313,10 @@
           <button type="button" onclick="runGuarded(this, splitPDF)" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">Pisahkan PDF</button>
           <button type="button" onclick="resetFeature('split')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
         </div>
+        <div class="result-slot" data-panel="split"></div>
       </section>
 
-      <!-- 5. GABUNG PDF -->
+      <!-- 6. GABUNG PDF -->
       <section id="panel-merge" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Gabung PDF</h2>
         <div class="flex flex-wrap gap-2">
@@ -284,114 +334,7 @@
           <button type="button" onclick="runGuarded(this, mergePDF)" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">Gabungkan PDF</button>
           <button type="button" onclick="resetFeature('merge')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
         </div>
-      </section>
-
-      <!-- 6. JERNIHKAN 4K / VIDEO -->
-      <section id="panel-enhance" class="panel hidden p-4 sm:p-6 space-y-4">
-        <h2 class="text-lg font-semibold border-b pb-3">Jernihkan Foto (4K) &amp; Video (1080p - 8K)</h2>
-        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-          Resolusi <strong>4K/8K</strong> dan codec <strong>HEVC/AV/MOV</strong> sangat bergantung pada hardware browser. Untuk hasil paling stabil gunakan <strong>1080p / 2K</strong>.
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <select id="enhMode" onchange="toggleEnhMode()" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="photo4k">Foto → 4K (Rasio Aman)</option>
-            <option value="video">Video → Export Multi-Format</option>
-          </select>
-          <select id="enhOrientation" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="auto">Orientasi Otomatis</option>
-            <option value="landscape">Landscape</option>
-            <option value="portrait">Portrait</option>
-          </select>
-          <input type="text" id="enhCustomName" placeholder="Nama file hasil (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
-        </div>
-
-        <div id="enhPhotoControls" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input type="file" id="enhInput" accept="image/*" class="text-sm" />
-          <select id="enhPhotoFormat" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="image/png">PNG (Tajam)</option>
-            <option value="image/jpeg">JPG (Target KB)</option>
-          </select>
-          <input type="number" id="enhTargetKB" placeholder="Target KB (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
-        </div>
-
-        <div id="enhVideoControls" class="hidden space-y-3 bg-slate-50 border rounded-xl p-3.5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <input type="file" id="enhVideoInput" accept="video/*" class="text-sm" />
-            <div class="grid grid-cols-3 gap-2">
-              <select id="enhVideoFormat" class="border rounded-lg px-2.5 py-2 text-sm bg-white">
-                <option value="mp4" selected>MP4</option>
-                <option value="mov">MOV</option>
-                <option value="hevc">HEVC</option>
-                <option value="av">AV (AV1)</option>
-              </select>
-              <select id="enhVideoRes" class="border rounded-lg px-2.5 py-2 text-sm bg-white">
-                <option value="1080" selected>1080</option>
-                <option value="2k">2K</option>
-                <option value="4k">4K</option>
-                <option value="8k">8K</option>
-              </select>
-              <select id="enhFps" class="border rounded-lg px-2.5 py-2 text-sm bg-white">
-                <option value="25">25PAL</option>
-                <option value="30" selected>30</option>
-                <option value="60">60</option>
-              </select>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-            <label class="flex items-center gap-2">
-              <input type="checkbox" id="enhKeepAudio" checked class="accent-indigo-600" />
-              <span>Sertakan audio</span>
-            </label>
-            <label class="flex items-center gap-2">
-              <input type="checkbox" id="enhNoiseReduction" checked class="accent-indigo-600" />
-              <span>Hilangkan kebisingan (Noise Reduction)</span>
-            </label>
-            <div class="flex items-center gap-2 flex-1 min-w-[180px]">
-              <span>Level Noise: <strong id="enhNoiseVal">65</strong>%</span>
-              <input type="range" id="enhNoiseLevel" min="10" max="100" value="65" oninput="document.getElementById('enhNoiseVal').textContent=this.value" class="flex-1 accent-indigo-600" />
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div><label class="text-xs">Sharpen: <span id="enhSharpVal">25</span>%</label><input type="range" id="enhSharp" min="0" max="80" value="25" oninput="document.getElementById('enhSharpVal').textContent=this.value" class="w-full" /></div>
-          <div><label class="text-xs">Kontras: <span id="enhContrastVal">108</span>%</label><input type="range" id="enhContrast" min="80" max="140" value="108" oninput="document.getElementById('enhContrastVal').textContent=this.value" class="w-full" /></div>
-          <div><label class="text-xs">Kecerahan: <span id="enhBrightVal">102</span>%</label><input type="range" id="enhBright" min="80" max="130" value="102" oninput="document.getElementById('enhBrightVal').textContent=this.value" class="w-full" /></div>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="runGuarded(this, processEnhance)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">Jernihkan &amp; Unduh</button>
-          <button type="button" onclick="resetFeature('enhance')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
-          <button type="button" id="btnCancelVideoRecord" onclick="cancelVideoRecording()" class="hidden bg-rose-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium">Stop Rekaman</button>
-        </div>
-      </section>
-
-      <!-- 7. REMOVE BG -->
-      <section id="panel-removebg" class="panel hidden p-4 sm:p-6 space-y-4">
-        <h2 class="text-lg font-semibold border-b pb-3">Remove Background (AI + Fallback Color-Key)</h2>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-8 checker-bg border rounded-2xl p-4 flex items-center justify-center min-h-[300px]">
-            <canvas id="bgCanvas" class="max-w-full max-h-[380px] rounded shadow-sm"></canvas>
-          </div>
-          <div class="lg:col-span-4 space-y-3 bg-slate-50 p-4 rounded-2xl border">
-            <input type="file" id="bgInput" accept="image/*" onchange="loadBgPreview()" class="block w-full text-xs" />
-            <select id="bgEngine" onchange="scheduleBgRemoval()" class="w-full border rounded-lg px-3 py-2 text-xs bg-white">
-              <option value="ai" selected>AI Segmentasi (Rapi untuk Foto/Orang/Produk)</option>
-              <option value="colorkey">Color-Key + Decontaminate (Logo/Latar Polos)</option>
-            </select>
-            <div class="flex items-center gap-2">
-              <input type="color" id="bgColor" value="#ffffff" onchange="scheduleBgRemoval()" class="h-9 w-12 border rounded" />
-              <button type="button" onclick="pickCornerBgColor()" class="flex-1 text-xs py-2 border rounded-lg bg-white">Deteksi Sudut</button>
-            </div>
-            <div><label class="text-xs">Toleransi: <span id="bgTolVal">35</span></label><input type="range" id="bgTolerance" min="5" max="140" value="35" oninput="document.getElementById('bgTolVal').textContent=this.value; scheduleBgRemoval();" class="w-full" /></div>
-            <div><label class="text-xs">Feather: <span id="bgFeatherVal">12</span></label><input type="range" id="bgFeather" min="0" max="50" value="12" oninput="document.getElementById('bgFeatherVal').textContent=this.value; scheduleBgRemoval();" class="w-full" /></div>
-            <input type="text" id="bgCustomName" placeholder="Nama file PNG (opsional)" class="w-full border rounded-lg px-3 py-2 text-sm bg-white" />
-            <div class="flex gap-2">
-              <button type="button" onclick="runGuarded(this, saveBgRemoved)" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-semibold">Simpan PNG Transparan</button>
-              <button type="button" onclick="resetFeature('removebg')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-xl text-sm font-semibold">Reset</button>
-            </div>
-          </div>
-        </div>
+        <div class="result-slot" data-panel="merge"></div>
       </section>
 
       <div id="progressWrap" class="hidden mx-4 sm:mx-6 my-3">
@@ -416,15 +359,15 @@
 
     let isBusy = false, aspectLocked = true, imgSourceMeta = { width: 0, height: 0, size: 0 };
     let mergeItems = [], draggedMergeId = null, splitPdfDoc = null, splitTotalPages = 0, selectedPages = new Set();
-    let bgLoadedImg = null, bgFileName = 'hasil_nobg.png', bgRenderTimer = null, activeVideoSession = null;
-    let generatedFiles = [], lastResultTitle = '', lastResultNotes = [], lastZipBaseName = 'hasil_dokumen', aiRemoveBgFn = null;
+    let editPdfBytes = null, editPdfPages = [];
+    let generatedFiles = [], lastResultTitle = '', lastResultNotes = [], lastZipBaseName = 'hasil_dokumen', activeResultPanel = 'dokumen';
 
     const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const yieldUI = () => new Promise(r => setTimeout(r, 0));
     const sanitizeBaseName = (raw, fb = 'hasil') => (String(raw || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\.[^/.]+$/, '') || String(fb).replace(/\.[^/.]+$/, ''));
     const getSafeName = (id, fb, ext) => sanitizeBaseName(document.getElementById(id)?.value, fb) + ext;
     const isPdfFile = f => !!f && (f.name || '').toLowerCase().endsWith('.pdf');
-    const resolveOrientation = (m, w, h) => m === 'auto' ? (w >= h ? 'landscape' : 'portrait') : m;
+    const isImageFile = f => !!f && (f.type?.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || ''));
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -438,6 +381,12 @@
       document.getElementById('progressLabel').textContent = lbl;
     }
     function hideProgress() { document.getElementById('progressWrap').classList.add('hidden'); }
+    function getStatusBox(panelName = activeResultPanel) {
+      const slot = document.querySelector(`.result-slot[data-panel="${panelName}"]`);
+      const box = document.getElementById('statusBox');
+      if (slot && box.parentElement !== slot) slot.appendChild(box);
+      return box;
+    }
     function clearStatusBox() {
       generatedFiles = [];
       lastResultTitle = '';
@@ -446,15 +395,17 @@
       b.innerHTML = '';
       b.classList.add('hidden');
     }
-    function setStatus(html, err = false) {
-      const b = document.getElementById('statusBox');
-      b.className = `mx-4 sm:mx-6 mb-5 p-4 rounded-xl border text-sm ${err ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-800'}`;
+    function setStatus(html, err = false, panelName = activeResultPanel) {
+      const b = getStatusBox(panelName);
+      b.className = `p-4 rounded-xl border text-sm ${err ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-800'}`;
       b.innerHTML = html; b.classList.remove('hidden');
     }
     function notifyError(msg) { showToast(msg); setStatus('Gagal: ' + escapeHtml(msg), true); }
 
     async function runGuarded(btn, fn) {
       if (isBusy) return showToast('Masih ada proses berjalan...');
+      const panelEl = btn.closest('.panel');
+      if (panelEl?.id?.startsWith('panel-')) activeResultPanel = panelEl.id.replace('panel-', '');
       isBusy = true; const orig = btn.innerHTML; btn.disabled = true; btn.textContent = 'Memproses...';
       try { await fn(); } finally { isBusy = false; btn.disabled = false; btn.innerHTML = orig; }
     }
@@ -470,22 +421,44 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('panel-' + name).classList.remove('hidden');
       document.getElementById('tab-' + name)?.classList.add('active');
+      if (name !== 'beranda') activeResultPanel = name;
+      const box = document.getElementById('statusBox');
+      if (box && !box.classList.contains('hidden')) getStatusBox(activeResultPanel);
       hideProgress();
     }
-    function toggleDocScale() {
+
+    function onDocModeChange() {
       const m = document.getElementById('docMode').value;
-      document.getElementById('docScaleWrap').classList.toggle('hidden', !(m === 'pdf_to_png' || m === 'pdf_to_jpg'));
+      const wrap = document.getElementById('docScaleWrap');
+      const hint = document.getElementById('docHint');
+      const input = document.getElementById('docInput');
+      const showScale = m === 'pdf_to_png' || m === 'pdf_to_jpg';
+      wrap.classList.toggle('hidden', !showScale);
+      wrap.classList.toggle('grid', showScale);
+
+      if (m === 'image_to_pdf') {
+        input.accept = 'image/*';
+        hint.textContent = 'Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.';
+      } else if (m === 'image_to_excel') {
+        input.accept = 'image/*';
+        hint.textContent = 'Pilih 1 atau beberapa gambar untuk diekspor ke daftar/ringkasan Excel (.xlsx).';
+      } else if (m === 'word_to_excel') {
+        input.accept = '.doc,.docx';
+        hint.textContent = 'Pilih file Word (.docx) untuk dikonversi ke Excel (.xlsx) via Apps Script.';
+      } else {
+        input.accept = '.pdf';
+        hint.textContent = m === 'pdf_to_word' || m === 'pdf_to_excel'
+          ? 'Pilih file PDF untuk dikonversi via Apps Script.'
+          : 'Pilih file PDF untuk dirender menjadi gambar JPG/PNG.';
+      }
     }
-    function toggleEnhMode() {
-      const isPhoto = document.getElementById('enhMode').value === 'photo4k';
-      document.getElementById('enhPhotoControls').classList.toggle('hidden', !isPhoto);
-      document.getElementById('enhVideoControls').classList.toggle('hidden', isPhoto);
-    }
+
     function installApp() { showToast('Gunakan menu browser → Tambah ke Layar Utama.'); }
 
     function resetFeature(feature) {
-      if (isBusy && feature !== 'enhance') return showToast('Tunggu proses selesai...');
+      if (isBusy) return showToast('Tunggu proses selesai...');
       hideProgress();
+      activeResultPanel = feature;
       clearStatusBox();
 
       if (feature === 'foto') {
@@ -509,12 +482,23 @@
         document.getElementById('resizeEstimateKB').textContent = '-';
       } else if (feature === 'dokumen') {
         document.getElementById('docInput').value = '';
-        document.getElementById('docMode').value = 'pdf_to_png';
+        document.getElementById('docMode').value = 'image_to_pdf';
         document.getElementById('docCustomName').value = '';
         document.getElementById('docScale').value = '2.0';
         document.getElementById('docQuality').value = '92';
         document.getElementById('docTargetKB').value = '';
-        toggleDocScale();
+        onDocModeChange();
+      } else if (feature === 'editpdf') {
+        document.getElementById('editPdfInput').value = '';
+        document.getElementById('editPdfStampInput').value = '';
+        document.getElementById('editPdfText').value = '';
+        document.getElementById('editPdfTextPages').value = '';
+        document.getElementById('editPdfTextPos').value = 'bottom-center';
+        document.getElementById('editPdfStampPage').value = '1';
+        document.getElementById('editPdfCustomName').value = '';
+        document.getElementById('editPdfInfo').textContent = 'Belum ada PDF';
+        document.getElementById('editPdfGrid').innerHTML = '';
+        editPdfBytes = null; editPdfPages = [];
       } else if (feature === 'kompres') {
         document.getElementById('compressInput').value = '';
         document.getElementById('compMode').value = 'smart';
@@ -538,37 +522,6 @@
         clearMergeFiles();
         document.getElementById('mergeCustomName').value = '';
         document.getElementById('mergeTargetKB').value = '';
-      } else if (feature === 'enhance') {
-        cancelVideoRecording();
-        document.getElementById('enhMode').value = 'photo4k';
-        document.getElementById('enhOrientation').value = 'auto';
-        document.getElementById('enhCustomName').value = '';
-        document.getElementById('enhInput').value = '';
-        document.getElementById('enhPhotoFormat').value = 'image/png';
-        document.getElementById('enhTargetKB').value = '';
-        document.getElementById('enhVideoInput').value = '';
-        document.getElementById('enhVideoFormat').value = 'mp4';
-        document.getElementById('enhVideoRes').value = '1080';
-        document.getElementById('enhFps').value = '30';
-        document.getElementById('enhKeepAudio').checked = true;
-        document.getElementById('enhNoiseReduction').checked = true;
-        document.getElementById('enhNoiseLevel').value = 65; document.getElementById('enhNoiseVal').textContent = '65';
-        document.getElementById('enhSharp').value = 25; document.getElementById('enhSharpVal').textContent = '25';
-        document.getElementById('enhContrast').value = 108; document.getElementById('enhContrastVal').textContent = '108';
-        document.getElementById('enhBright').value = 102; document.getElementById('enhBrightVal').textContent = '102';
-        toggleEnhMode();
-      } else if (feature === 'removebg') {
-        clearTimeout(bgRenderTimer);
-        bgLoadedImg = null; bgFileName = 'hasil_nobg.png';
-        document.getElementById('bgInput').value = '';
-        document.getElementById('bgEngine').value = 'ai';
-        document.getElementById('bgColor').value = '#ffffff';
-        document.getElementById('bgTolerance').value = 35; document.getElementById('bgTolVal').textContent = '35';
-        document.getElementById('bgFeather').value = 12; document.getElementById('bgFeatherVal').textContent = '12';
-        document.getElementById('bgCustomName').value = '';
-        const canvas = document.getElementById('bgCanvas');
-        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-        canvas.width = 0; canvas.height = 0;
       }
       showToast('Fitur direset.');
     }
@@ -611,17 +564,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white border rounded-lg p-2.5 mt-2">
           <div>
             <div class="font-semibold text-xs sm:text-sm">${escapeHtml(it.fileName)}</div>
-            <div class="text-[11px] text-slate-500">${it.sizeKB ? it.sizeKB + ' KB' : ''} ${it.meta ? '· ' + escapeHtml(it.meta) : ''} ${it.syncStatus === 'ok' ? '· ✓ Sync DB' : ''}</div>
+            <div class="text-[11px] text-slate-500">${it.sizeKB ? it.sizeKB + ' KB' : ''} ${it.meta ? '· ' + escapeHtml(it.meta) : ''}</div>
           </div>
           <div class="flex flex-wrap gap-2">
             ${it.blob ? `<button type="button" onclick="downloadLocal(generatedFiles[${i}].blob, generatedFiles[${i}].fileName)" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg">Unduh</button>` : ''}
-            ${it.driveUrl ? `<a href="${escapeHtml(it.driveUrl)}" target="_blank" rel="noopener" class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg">Database</a>` : ''}
             <button type="button" onclick="deleteResultItem(${i})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs px-3 py-1.5 rounded-lg">Hapus</button>
           </div>
         </div>`).join('');
       const noteHtml = notes.map(n => `<div class="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">${escapeHtml(n)}</div>`).join('');
       const zipBtn = items.filter(x => x.blob).length > 1 ? `<button type="button" onclick="downloadAllAsZip()" class="mt-3 bg-emerald-700 text-white text-xs px-4 py-2 rounded-lg">Unduh Semua (.ZIP)</button>` : '';
-      setStatus(`<div class="font-semibold">${escapeHtml(title)}</div>${noteHtml}${rows}${zipBtn}`);
+      setStatus(`<div class="font-semibold">${escapeHtml(title)}</div>${noteHtml}${rows}${zipBtn}`, false, activeResultPanel);
     }
 
     async function computeSha256(blob) {
@@ -653,7 +605,6 @@
       }
     }
 
-    // --- FITCanvas Target KB ---
     async function fitCanvasToTargetKB(canvas, format, targetKB, quality = 0.85, allowPngDownscale = false) {
       if (!targetKB || targetKB <= 0) {
         return { blob: await new Promise(r => canvas.toBlob(r, format, quality)), width: canvas.width, height: canvas.height, downscaled: false };
@@ -769,8 +720,63 @@
 
     // --- 2. DOKUMEN ---
     async function processDocument() {
-      const f = document.getElementById('docInput').files[0]; if (!f) return notifyError('Pilih dokumen dulu.');
+      const files = Array.from(document.getElementById('docInput').files || []);
+      if (!files.length) return notifyError('Pilih dokumen/gambar dulu.');
       const mode = document.getElementById('docMode').value;
+
+      if (mode === 'image_to_pdf') {
+        const imgs = files.filter(isImageFile);
+        if (!imgs.length) return notifyError('Pilih minimal 1 file gambar.');
+        const doc = await PDFLib.PDFDocument.create();
+        for (let i = 0; i < imgs.length; i++) {
+          setProgress((i + 1) / imgs.length * 90, `Memasukkan gambar ${i + 1}/${imgs.length}`);
+          const f = imgs[i];
+          const imgEl = await loadImageSafe(f);
+          const canvas = document.createElement('canvas');
+          canvas.width = imgEl.width; canvas.height = imgEl.height;
+          canvas.getContext('2d').drawImage(imgEl, 0, 0);
+          const jpgBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+          const emb = await doc.embedJpg(await jpgBlob.arrayBuffer());
+          const page = doc.addPage([imgEl.width, imgEl.height]);
+          page.drawImage(emb, { x: 0, y: 0, width: imgEl.width, height: imgEl.height });
+          await yieldUI();
+        }
+        hideProgress();
+        const blob = new Blob([await doc.save()], { type: 'application/pdf' });
+        const outName = getSafeName('docCustomName', imgs[0].name, '.pdf');
+        const sync = await trySyncToDrive(blob, outName, 'save');
+        return renderResultBox('Gambar ke PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${imgs.length} halaman` }], [], outName);
+      }
+
+      if (mode === 'image_to_excel') {
+        const imgs = files.filter(isImageFile);
+        if (!imgs.length) return notifyError('Pilih minimal 1 file gambar.');
+        const rows = [];
+        for (let i = 0; i < imgs.length; i++) {
+          setProgress((i + 1) / imgs.length * 80, `Membaca gambar ${i + 1}/${imgs.length}`);
+          const f = imgs[i];
+          const imgEl = await loadImageSafe(f);
+          rows.push({
+            No: i + 1,
+            Nama_File: f.name,
+            Tipe: f.type || 'image',
+            Lebar_px: imgEl.width,
+            Tinggi_px: imgEl.height,
+            Ukuran_KB: Number((f.size / 1024).toFixed(1))
+          });
+        }
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Gambar');
+        const outArr = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([outArr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        hideProgress();
+        const outName = getSafeName('docCustomName', imgs[0].name, '.xlsx');
+        const sync = await trySyncToDrive(blob, outName, 'save');
+        return renderResultBox('Gambar ke Excel selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${imgs.length} baris metadata` }], ['Catatan: ekspor lokal menyimpan tabel metadata/dimensi gambar ke .xlsx; untuk OCR teks ke sel gunakan backend/Apps Script.'], outName);
+      }
+
+      const f = files[0];
       if (mode === 'pdf_to_png' || mode === 'pdf_to_jpg') {
         if (!isPdfFile(f)) return notifyError('Harus PDF.');
         const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
@@ -801,7 +807,116 @@
       }
     }
 
-    // --- 3. KOMPRES PDF ---
+    // --- 3. EDIT PDF ---
+    function parsePageList(raw, total) {
+      const txt = String(raw || '').trim();
+      if (!txt) return Array.from({ length: total }, (_, i) => i + 1);
+      const set = new Set();
+      txt.split(',').forEach(part => {
+        const t = part.trim(); if (!t) return;
+        if (t.includes('-')) {
+          const [a, b] = t.split('-').map(Number);
+          for (let i = a; i <= b; i++) if (i >= 1 && i <= total) set.add(i);
+        } else {
+          const n = Number(t); if (n >= 1 && n <= total) set.add(n);
+        }
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    async function loadEditPdfPreview() {
+      const f = document.getElementById('editPdfInput').files[0]; if (!f || !isPdfFile(f)) return;
+      editPdfBytes = new Uint8Array(await f.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: editPdfBytes.slice() }).promise;
+      editPdfPages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const p = await pdf.getPage(i), vp = p.getViewport({ scale: 0.35 });
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+        await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        editPdfPages.push({ pageIndex: i - 1, pageNum: i, rotation: 0, deleted: false, thumb: c.toDataURL('image/jpeg', 0.78) });
+      }
+      renderEditPdfGrid();
+    }
+
+    function rotateEditPage(idx, deg) {
+      const p = editPdfPages[idx]; if (!p) return;
+      p.rotation = (p.rotation + deg + 360) % 360;
+      renderEditPdfGrid();
+    }
+    function toggleDeleteEditPage(idx) {
+      const p = editPdfPages[idx]; if (!p) return;
+      p.deleted = !p.deleted;
+      renderEditPdfGrid();
+    }
+    function renderEditPdfGrid() {
+      const g = document.getElementById('editPdfGrid'); g.innerHTML = '';
+      const activeCount = editPdfPages.filter(p => !p.deleted).length;
+      document.getElementById('editPdfInfo').textContent = `${activeCount} / ${editPdfPages.length} halaman aktif`;
+      editPdfPages.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = `border rounded-lg p-2 bg-white text-center text-xs space-y-1.5 ${p.deleted ? 'opacity-45 border-rose-300 bg-rose-50' : ''}`;
+        card.innerHTML = `
+          <div class="font-semibold">Hal ${p.pageNum} · ${p.rotation}°</div>
+          <img src="${p.thumb}" style="transform:rotate(${p.rotation}deg)" class="h-24 mx-auto object-contain transition-transform" />
+          <div class="flex justify-center gap-1">
+            <button type="button" onclick="rotateEditPage(${idx}, 90)" class="px-2 py-0.5 border rounded bg-slate-50">↻ 90°</button>
+            <button type="button" onclick="toggleDeleteEditPage(${idx})" class="px-2 py-0.5 border rounded ${p.deleted ? 'bg-emerald-600 text-white' : 'text-rose-600 bg-rose-50'}">${p.deleted ? 'Pulihkan' : 'Hapus'}</button>
+          </div>`;
+        g.appendChild(card);
+      });
+    }
+
+    async function saveEditedPDF() {
+      if (!editPdfBytes || !editPdfPages.length) return notifyError('Pilih file PDF dulu.');
+      const activePages = editPdfPages.filter(p => !p.deleted);
+      if (!activePages.length) return notifyError('Minimal 1 halaman harus aktif.');
+
+      const src = await PDFLib.PDFDocument.load(editPdfBytes.slice());
+      const out = await PDFLib.PDFDocument.create();
+      const copied = await out.copyPages(src, activePages.map(p => p.pageIndex));
+
+      copied.forEach((page, i) => {
+        const rot = activePages[i].rotation;
+        if (rot) page.setRotation(PDFLib.degrees(rot));
+        out.addPage(page);
+      });
+
+      const textVal = document.getElementById('editPdfText').value.trim();
+      if (textVal) {
+        const font = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        const targetNums = parsePageList(document.getElementById('editPdfTextPages').value, out.getPageCount());
+        const pos = document.getElementById('editPdfTextPos').value;
+        targetNums.forEach(num => {
+          const page = out.getPage(num - 1);
+          const { width, height } = page.getSize();
+          if (pos === 'center') {
+            page.drawText(textVal, { x: width * 0.2, y: height * 0.5, size: 34, font, color: PDFLib.rgb(0.6, 0.65, 0.72), opacity: 0.35, rotate: PDFLib.degrees(30) });
+          } else if (pos === 'top-center') {
+            page.drawText(textVal, { x: 36, y: height - 36, size: 12, font, color: PDFLib.rgb(0.15, 0.2, 0.3) });
+          } else {
+            page.drawText(textVal, { x: 36, y: 24, size: 12, font, color: PDFLib.rgb(0.15, 0.2, 0.3) });
+          }
+        });
+      }
+
+      const stampFile = document.getElementById('editPdfStampInput').files[0];
+      if (stampFile) {
+        const stampPageNum = Math.max(1, Math.min(out.getPageCount(), parseInt(document.getElementById('editPdfStampPage').value, 10) || 1));
+        const page = out.getPage(stampPageNum - 1);
+        const bytes = await stampFile.arrayBuffer();
+        const emb = stampFile.type === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+        const dims = emb.scale(Math.min(140 / emb.width, 90 / emb.height, 1));
+        page.drawImage(emb, { x: page.getWidth() - dims.width - 32, y: 32, width: dims.width, height: dims.height });
+      }
+
+      const blob = new Blob([await out.save()], { type: 'application/pdf' });
+      const origName = document.getElementById('editPdfInput').files[0]?.name || 'dokumen';
+      const outName = getSafeName('editPdfCustomName', origName + '_edit', '.pdf');
+      const sync = await trySyncToDrive(blob, outName, 'save');
+      renderResultBox('Edit PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${activePages.length} halaman` }], [], outName);
+    }
+
+    // --- 4. KOMPRES PDF ---
     async function compressPDF() {
       const f = document.getElementById('compressInput').files[0]; if (!f || !isPdfFile(f)) return notifyError('Pilih file PDF valid.');
       const mode = document.getElementById('compMode').value;
@@ -859,7 +974,7 @@
       renderResultBox('Kompres PDF selesai:', [{ fileName: sync.fileName, blob: chosen, driveUrl: sync.driveUrl, sizeKB: (chosen.size / 1024).toFixed(1), syncStatus: sync.syncStatus }], notes, outName);
     }
 
-    // --- 4 & 5. SPLIT & MERGE ---
+    // --- 5 & 6. SPLIT & MERGE ---
     async function loadSplitPreview() {
       const f = document.getElementById('splitInput').files[0]; if (!f || !isPdfFile(f)) return;
       splitPdfDoc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
@@ -880,12 +995,7 @@
     }
     function syncRangeToSelection() {
       if (!splitTotalPages) return;
-      const set = new Set();
-      document.getElementById('splitRange').value.split(',').forEach(part => {
-        const t = part.trim(); if (!t) return;
-        if (t.includes('-')) { const [a, b] = t.split('-').map(Number); for (let i = a; i <= b; i++) if (i >= 1 && i <= splitTotalPages) set.add(i); }
-        else { const n = Number(t); if (n >= 1 && n <= splitTotalPages) set.add(n); }
-      });
+      const set = new Set(parsePageList(document.getElementById('splitRange').value, splitTotalPages));
       if (set.size) { selectedPages = set; document.querySelectorAll('.page-card').forEach(el => el.classList.toggle('selected', set.has(Number(el.dataset.page)))); }
     }
     async function splitPDF() {
@@ -944,266 +1054,7 @@
       renderResultBox('Gabung PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1) }], [], outName);
     }
 
-    // --- 6. ENHANCE (FOTO 4K & VIDEO MULTI-FORMAT + NOISE REDUCTION) ---
-    function cancelVideoRecording() { activeVideoSession?.cancel?.(); }
-
-    function resolveVideoExportProfile(formatChoice) {
-      const profiles = {
-        mp4: {
-          ext: '.mp4',
-          label: 'MP4',
-          candidates: ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-        },
-        mov: {
-          ext: '.mov',
-          label: 'MOV',
-          candidates: ['video/quicktime', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
-        },
-        hevc: {
-          ext: '_hevc.mp4',
-          label: 'HEVC',
-          candidates: ['video/mp4;codecs=hvc1,mp4a.40.2', 'video/mp4;codecs=hev1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
-        },
-        av: {
-          ext: '_av1.webm',
-          label: 'AV (AV1)',
-          candidates: ['video/webm;codecs=av01.0.05M.08,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
-        }
-      };
-      const cfg = profiles[formatChoice] || profiles.mp4;
-      const supportedMime = (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported)
-        ? (cfg.candidates.find(m => MediaRecorder.isTypeSupported(m)) || '')
-        : '';
-      const matchedRequested = supportedMime && (
-        (formatChoice === 'mp4' && supportedMime.includes('mp4')) ||
-        (formatChoice === 'mov' && supportedMime.includes('quicktime')) ||
-        (formatChoice === 'hevc' && (supportedMime.includes('hvc1') || supportedMime.includes('hev1'))) ||
-        (formatChoice === 'av' && supportedMime.includes('av01'))
-      );
-      return { ...cfg, mime: supportedMime, matchedRequested };
-    }
-
-    async function processEnhance() {
-      const mode = document.getElementById('enhMode').value;
-      const sharp = (parseInt(document.getElementById('enhSharp').value, 10) || 0) / 100;
-      const contrast = document.getElementById('enhContrast').value;
-      const bright = document.getElementById('enhBright').value;
-      const orient = resolveOrientation(document.getElementById('enhOrientation').value, 16, 9);
-
-      if (mode === 'photo4k') {
-        const f = document.getElementById('enhInput').files[0]; if (!f) return notifyError('Pilih foto.');
-        const img = await loadImageSafe(f);
-        const maxW = orient === 'landscape' ? 3840 : 2160, maxH = orient === 'landscape' ? 2160 : 3840;
-        const r = Math.min(maxW / img.width, maxH / img.height);
-        const w = Math.round(img.width * r), h = Math.round(img.height * r);
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
-        ctx.filter = `contrast(${contrast}%) brightness(${bright}%) saturate(106%)`;
-        ctx.drawImage(img, 0, 0, w, h); ctx.filter = 'none';
-        if (sharp > 0) {
-          const d = ctx.getImageData(0, 0, w, h), px = d.data;
-          for (let i = 0; i < px.length; i += 4) px[i] = Math.min(255, px[i] * (1 + sharp * 0.08));
-          ctx.putImageData(d, 0, 0);
-        }
-        const fmt = document.getElementById('enhPhotoFormat').value;
-        const tKB = parseFloat(document.getElementById('enhTargetKB').value);
-        const fitted = await fitCanvasToTargetKB(c, fmt, tKB, 0.92, true);
-        const outName = getSafeName('enhCustomName', f.name + '_4K', fmt === 'image/png' ? '.png' : '.jpg');
-        const sync = await trySyncToDrive(fitted.blob, outName, 'save');
-        renderResultBox('Foto 4K selesai:', [{ fileName: sync.fileName, blob: fitted.blob, driveUrl: sync.driveUrl, sizeKB: (fitted.blob.size / 1024).toFixed(1), meta: `${fitted.width}×${fitted.height}` }], [], outName);
-      } else {
-        const f = document.getElementById('enhVideoInput').files[0]; if (!f) return notifyError('Pilih video.');
-        const fmtChoice = document.getElementById('enhVideoFormat').value;
-        const profile = resolveVideoExportProfile(fmtChoice);
-        const resMap = { '1080': [1920, 1080], '2k': [2560, 1440], '4k': [3840, 2160], '8k': [7680, 4320] };
-        const resKey = document.getElementById('enhVideoRes').value;
-        const [rw, rh] = resMap[resKey] || [1920, 1080];
-        const [outW, outH] = orient === 'portrait' ? [rh, rw] : [rw, rh];
-        const fpsRaw = document.getElementById('enhFps').value;
-        const fps = parseInt(fpsRaw, 10) || 30;
-        const fpsLabel = fps === 25 ? '25PAL' : `${fps}fps`;
-        const keepAudio = document.getElementById('enhKeepAudio').checked;
-        const useNoiseReduction = document.getElementById('enhNoiseReduction').checked;
-        const noiseLevel = (parseInt(document.getElementById('enhNoiseLevel').value, 10) || 65) / 100;
-
-        const url = URL.createObjectURL(f), video = document.createElement('video');
-        video.src = url; video.muted = true; video.playsInline = true;
-        await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = () => rej(new Error('Video gagal dimuat.')); });
-
-        const canvas = document.createElement('canvas'); canvas.width = outW; canvas.height = outH;
-        const ctx = canvas.getContext('2d');
-        const stream = canvas.captureStream(fps);
-
-        let audioCtx = null;
-        if (keepAudio && typeof AudioContext !== 'undefined') {
-          try {
-            audioCtx = new AudioContext();
-            const srcNode = audioCtx.createMediaElementSource(video);
-            const dest = audioCtx.createMediaStreamDestination();
-
-            if (useNoiseReduction) {
-              const highpass = audioCtx.createBiquadFilter();
-              highpass.type = 'highpass';
-              highpass.frequency.value = 85 + noiseLevel * 95;
-
-              const lowpass = audioCtx.createBiquadFilter();
-              lowpass.type = 'lowpass';
-              lowpass.frequency.value = 14000 - noiseLevel * 5500;
-
-              const compressor = audioCtx.createDynamicsCompressor();
-              compressor.threshold.value = -28 - noiseLevel * 12;
-              compressor.knee.value = 24;
-              compressor.ratio.value = 4 + noiseLevel * 4;
-              compressor.attack.value = 0.005;
-              compressor.release.value = 0.2;
-
-              const gateGain = audioCtx.createGain();
-              gateGain.gain.value = 1 - noiseLevel * 0.12;
-
-              srcNode.connect(highpass);
-              highpass.connect(lowpass);
-              lowpass.connect(compressor);
-              compressor.connect(gateGain);
-              gateGain.connect(dest);
-            } else {
-              srcNode.connect(dest);
-            }
-
-            srcNode.connect(audioCtx.destination);
-            dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-            video.muted = false;
-          } catch {}
-        }
-
-        const bps = outW >= 7680 ? 35000000 : outW >= 3840 ? 18000000 : outW >= 2560 ? 12000000 : 6500000;
-        const rec = profile.mime ? new MediaRecorder(stream, { mimeType: profile.mime, videoBitsPerSecond: bps }) : new MediaRecorder(stream);
-        const chunks = []; rec.ondataavailable = e => e.data?.size && chunks.push(e.data);
-
-        let raf = 0, cancelled = false;
-        document.getElementById('btnCancelVideoRecord').classList.remove('hidden');
-        activeVideoSession = { cancel: () => { cancelled = true; cancelAnimationFrame(raf); try { rec.stop(); } catch {} } };
-
-        rec.start(250);
-        await video.play();
-        const loop = () => {
-          if (cancelled || video.ended || video.paused) return;
-          ctx.filter = `contrast(${contrast}%) brightness(${bright}%)`;
-          ctx.drawImage(video, 0, 0, outW, outH);
-          if (video.duration > 0) setProgress(video.currentTime / video.duration * 90, `Merekam ${Math.round(video.currentTime)}s / ${Math.round(video.duration)}s`);
-          raf = requestAnimationFrame(loop);
-        };
-        loop();
-        await new Promise(r => { video.onended = r; video.onerror = r; });
-        cancelAnimationFrame(raf);
-        stream.getTracks().forEach(t => t.stop());
-        audioCtx?.close?.().catch(() => {});
-        document.getElementById('btnCancelVideoRecord').classList.add('hidden');
-        if (rec.state !== 'inactive') await new Promise(r => { rec.onstop = r; rec.stop(); });
-        URL.revokeObjectURL(url);
-        hideProgress();
-        if (cancelled) return showToast('Rekaman dibatalkan.');
-        if (!chunks.length) return notifyError('Rekaman kosong; coba resolusi 1080 atau 2K.');
-
-        const notes = [];
-        if (!profile.matchedRequested) {
-          notes.push(`Browser ini belum mendukung encoder native ${profile.label}; file disimpan dengan ekstensi ${profile.ext} menggunakan stream ${profile.mime || 'default'}.`);
-        }
-        if (resKey === '8k') {
-          notes.push('Ekspor 8K sangat berat untuk memori browser; periksa hasil pemutaran sebelum dibagikan.');
-        }
-
-        const blob = new Blob(chunks, { type: profile.mime || 'video/webm' });
-        const outName = getSafeName('enhCustomName', `${f.name}_${resKey}_${fpsLabel}`, profile.ext);
-        const sync = await trySyncToDrive(blob, outName, 'save');
-        renderResultBox(
-          'Video selesai diproses:',
-          [{
-            fileName: sync.fileName,
-            blob,
-            driveUrl: sync.driveUrl,
-            sizeKB: (blob.size / 1024).toFixed(1),
-            meta: `${outW}×${outH} · ${fpsLabel} · ${profile.label}${useNoiseReduction ? ' · Noise Reduction' : ''}`
-          }],
-          notes,
-          outName
-        );
-      }
-    }
-
-    // --- 7. REMOVE BG (AI + COLOR-KEY) ---
-    function scheduleBgRemoval() { clearTimeout(bgRenderTimer); bgRenderTimer = setTimeout(renderBgRemoval, 120); }
-    async function loadBgPreview() {
-      const f = document.getElementById('bgInput').files[0]; if (!f) return;
-      bgFileName = f.name.replace(/\.[^/.]+$/, '') + '_nobg.png';
-      bgLoadedImg = await loadImageSafe(f);
-      renderBgRemoval();
-    }
-    function pickCornerBgColor() {
-      if (!bgLoadedImg) return;
-      const c = document.createElement('canvas'); c.width = bgLoadedImg.width; c.height = bgLoadedImg.height;
-      const ctx = c.getContext('2d'); ctx.drawImage(bgLoadedImg, 0, 0);
-      const px = ctx.getImageData(2, 2, 1, 1).data;
-      document.getElementById('bgColor').value = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-      renderBgRemoval();
-    }
-    async function ensureAiBgRemover() {
-      if (aiRemoveBgFn) return aiRemoveBgFn;
-      const mod = await import('https://esm.sh/@imgly/background-removal@1.4.5');
-      aiRemoveBgFn = mod.removeBackground;
-      return aiRemoveBgFn;
-    }
-    function renderColorKey(canvas, maxSide = 1200) {
-      let w = bgLoadedImg.width, h = bgLoadedImg.height;
-      if (maxSide && Math.max(w, h) > maxSide) { const r = maxSide / Math.max(w, h); w = Math.round(w * r); h = Math.round(h * r); }
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d'); ctx.drawImage(bgLoadedImg, 0, 0, w, h);
-      const imgData = ctx.getImageData(0, 0, w, h), d = imgData.data;
-      const hex = document.getElementById('bgColor').value;
-      const tr = parseInt(hex.slice(1, 3), 16), tg = parseInt(hex.slice(3, 5), 16), tb = parseInt(hex.slice(5, 7), 16);
-      const tol = parseFloat(document.getElementById('bgTolerance').value), feather = parseFloat(document.getElementById('bgFeather').value);
-      for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.hypot(d[i] - tr, d[i + 1] - tg, d[i + 2] - tb);
-        if (dist <= tol) d[i + 3] = 0;
-        else if (feather > 0 && dist <= tol + feather) {
-          d[i + 3] = Math.round(((dist - tol) / feather) * 255);
-          d[i] = Math.max(0, d[i] - tr * 0.15);
-        }
-      }
-      ctx.putImageData(imgData, 0, 0);
-    }
-    async function renderBgRemoval() {
-      if (!bgLoadedImg) return;
-      const canvas = document.getElementById('bgCanvas');
-      if (document.getElementById('bgEngine').value === 'ai') {
-        try {
-          setProgress(35, 'Segmentasi AI...');
-          const srcBlob = await new Promise(r => {
-            const t = document.createElement('canvas'); t.width = bgLoadedImg.width; t.height = bgLoadedImg.height;
-            t.getContext('2d').drawImage(bgLoadedImg, 0, 0); t.toBlob(r, 'image/png');
-          });
-          const fn = await ensureAiBgRemover();
-          const outBlob = await fn(srcBlob);
-          const img = await loadImageSafe(outBlob);
-          canvas.width = img.width; canvas.height = img.height;
-          canvas.getContext('2d').drawImage(img, 0, 0);
-          hideProgress();
-          return;
-        } catch {
-          hideProgress();
-          showToast('AI gagal dimuat, pakai Color-Key.');
-        }
-      }
-      renderColorKey(canvas, 1200);
-    }
-    async function saveBgRemoved() {
-      if (!bgLoadedImg) return notifyError('Pilih foto dulu.');
-      await renderBgRemoval();
-      const canvas = document.getElementById('bgCanvas');
-      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-      const outName = getSafeName('bgCustomName', bgFileName, '.png');
-      const sync = await trySyncToDrive(blob, outName, 'save');
-      renderResultBox('Remove BG selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1) }], [], outName);
-    }
+    onDocModeChange();
   </script>
 </body>
 </html>
