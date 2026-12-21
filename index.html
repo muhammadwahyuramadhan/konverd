@@ -191,12 +191,16 @@
             <option value="pdf_to_word">PDF ke Word (.docx) — Apps Script</option>
             <option value="pdf_to_excel">PDF ke Excel (.xlsx) — Apps Script</option>
             <option value="word_to_excel">Word (.docx) ke Excel (.xlsx) — Apps Script</option>
-            <option value="image_to_excel">Gambar ke Excel (.xlsx) — lokal</option>
+            <option value="image_to_excel">Gambar → Excel (.xlsx) — Apps Script (OCR)</option>
           </select>
           <input type="text" id="docCustomName" placeholder="Nama file hasil (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
         </div>
         <input type="file" id="docInput" accept=".pdf,.doc,.docx,image/*" multiple class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
         <p id="docHint" class="text-xs text-slate-500">Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.</p>
+        <label class="flex items-center gap-2 text-xs text-slate-600">
+          <input type="checkbox" id="docAutoDownloadOffice" checked onchange="saveAutoDownloadPref()" class="accent-sky-600" />
+          <span>Auto-download file hasil Excel (.xlsx) &amp; Word (.docx) setelah selesai</span>
+        </label>
         <div id="docScaleWrap" class="hidden grid-cols-1 md:grid-cols-3 gap-3">
           <input type="number" id="docScale" step="0.2" min="0.5" max="3" value="2.0" placeholder="Skala" class="border rounded-lg px-3 py-2 text-sm" />
           <input type="number" id="docQuality" min="10" max="100" value="92" placeholder="Kualitas JPG %" class="border rounded-lg px-3 py-2 text-sm" />
@@ -355,6 +359,7 @@
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';
     const MAX_SYNC_BYTES = 10 * 1024 * 1024;
+    const AUTO_DOWNLOAD_KEY = 'docfoto_auto_download_office';
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
     let isBusy = false, aspectLocked = true, imgSourceMeta = { width: 0, height: 0, size: 0 };
@@ -368,6 +373,22 @@
     const getSafeName = (id, fb, ext) => sanitizeBaseName(document.getElementById(id)?.value, fb) + ext;
     const isPdfFile = f => !!f && (f.name || '').toLowerCase().endsWith('.pdf');
     const isImageFile = f => !!f && (f.type?.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || ''));
+
+    function loadAutoDownloadPref() {
+      const el = document.getElementById('docAutoDownloadOffice');
+      if (!el) return;
+      const saved = localStorage.getItem(AUTO_DOWNLOAD_KEY);
+      el.checked = saved === null ? true : saved === 'true';
+    }
+    function saveAutoDownloadPref() {
+      const el = document.getElementById('docAutoDownloadOffice');
+      if (!el) return;
+      localStorage.setItem(AUTO_DOWNLOAD_KEY, String(el.checked));
+    }
+    function isAutoDownloadOfficeEnabled() {
+      const el = document.getElementById('docAutoDownloadOffice');
+      return el ? el.checked : true;
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -441,7 +462,7 @@
         hint.textContent = 'Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.';
       } else if (m === 'image_to_excel') {
         input.accept = 'image/*';
-        hint.textContent = 'Pilih 1 atau beberapa gambar untuk diekspor ke daftar/ringkasan Excel (.xlsx).';
+        hint.textContent = 'Pilih gambar (JPG/PNG/WebP) untuk dibaca isinya (OCR) & dikonversi ke Excel (.xlsx) via Apps Script.';
       } else if (m === 'word_to_excel') {
         input.accept = '.doc,.docx';
         hint.textContent = 'Pilih file Word (.docx) untuk dikonversi ke Excel (.xlsx) via Apps Script.';
@@ -541,11 +562,45 @@
       setTimeout(() => URL.revokeObjectURL(u), 3000);
     }
 
+    function base64ToBlob(base64, mimeType = 'application/octet-stream') {
+      const clean = String(base64 || '').replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mimeType });
+    }
+
+    function materializeItemBlob(item) {
+      if (!item) return null;
+      if (item.blob) return item.blob;
+      if (item.fileBase64) {
+        item.blob = base64ToBlob(item.fileBase64, item.fileMimeType || 'application/octet-stream');
+        return item.blob;
+      }
+      return null;
+    }
+
+    function downloadResultItem(index) {
+      const it = generatedFiles[index];
+      if (!it) return;
+      const blob = materializeItemBlob(it);
+      if (blob) {
+        downloadLocal(blob, it.fileName);
+        return;
+      }
+      if (it.driveUrl) {
+        window.open(it.driveUrl, '_blank', 'noopener');
+      }
+    }
+
     async function downloadAllAsZip() {
-      const files = generatedFiles.filter(x => x.blob);
+      const files = generatedFiles.filter(x => x.blob || x.fileBase64);
       if (!files.length) return;
       const zip = new JSZip();
-      for (const f of files) zip.file(f.fileName, await f.blob.arrayBuffer());
+      for (const f of files) {
+        const b = materializeItemBlob(f);
+        if (b) zip.file(f.fileName, await b.arrayBuffer());
+      }
       const blob = await zip.generateAsync({ type: 'blob' });
       downloadLocal(blob, sanitizeBaseName(lastZipBaseName, 'hasil') + '.zip');
     }
@@ -567,12 +622,14 @@
             <div class="text-[11px] text-slate-500">${it.sizeKB ? it.sizeKB + ' KB' : ''} ${it.meta ? '· ' + escapeHtml(it.meta) : ''}</div>
           </div>
           <div class="flex flex-wrap gap-2">
-            ${it.blob ? `<button type="button" onclick="downloadLocal(generatedFiles[${i}].blob, generatedFiles[${i}].fileName)" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg">Unduh</button>` : ''}
+            ${(it.blob || it.fileBase64 || it.driveUrl)
+              ? `<button type="button" onclick="downloadResultItem(${i})" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg">Unduh</button>`
+              : ''}
             <button type="button" onclick="deleteResultItem(${i})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs px-3 py-1.5 rounded-lg">Hapus</button>
           </div>
         </div>`).join('');
       const noteHtml = notes.map(n => `<div class="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">${escapeHtml(n)}</div>`).join('');
-      const zipBtn = items.filter(x => x.blob).length > 1 ? `<button type="button" onclick="downloadAllAsZip()" class="mt-3 bg-emerald-700 text-white text-xs px-4 py-2 rounded-lg">Unduh Semua (.ZIP)</button>` : '';
+      const zipBtn = items.filter(x => x.blob || x.fileBase64).length > 1 ? `<button type="button" onclick="downloadAllAsZip()" class="mt-3 bg-emerald-700 text-white text-xs px-4 py-2 rounded-lg">Unduh Semua (.ZIP)</button>` : '';
       setStatus(`<div class="font-semibold">${escapeHtml(title)}</div>${noteHtml}${rows}${zipBtn}`, false, activeResultPanel);
     }
 
@@ -599,7 +656,14 @@
         });
         const json = JSON.parse(await res.text());
         if (json.status !== 'success') throw new Error(json.message || 'Gagal sync');
-        return { syncStatus: 'ok', fileName: json.fileName || fileName, driveUrl: json.fileUrl || '' };
+        return {
+          syncStatus: 'ok',
+          fileName: json.fileName || fileName,
+          driveUrl: json.fileUrl || '',
+          fileBase64: json.fileBase64 || '',
+          fileMimeType: json.fileMimeType || 'application/octet-stream',
+          sizeKB: json.sizeKB || ''
+        };
       } catch (e) {
         return { syncStatus: 'error', fileName, syncError: e.message };
       }
@@ -748,34 +812,6 @@
         return renderResultBox('Gambar ke PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${imgs.length} halaman` }], [], outName);
       }
 
-      if (mode === 'image_to_excel') {
-        const imgs = files.filter(isImageFile);
-        if (!imgs.length) return notifyError('Pilih minimal 1 file gambar.');
-        const rows = [];
-        for (let i = 0; i < imgs.length; i++) {
-          setProgress((i + 1) / imgs.length * 80, `Membaca gambar ${i + 1}/${imgs.length}`);
-          const f = imgs[i];
-          const imgEl = await loadImageSafe(f);
-          rows.push({
-            No: i + 1,
-            Nama_File: f.name,
-            Tipe: f.type || 'image',
-            Lebar_px: imgEl.width,
-            Tinggi_px: imgEl.height,
-            Ukuran_KB: Number((f.size / 1024).toFixed(1))
-          });
-        }
-        const ws = XLSX.utils.json_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Gambar');
-        const outArr = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        const blob = new Blob([outArr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        hideProgress();
-        const outName = getSafeName('docCustomName', imgs[0].name, '.xlsx');
-        const sync = await trySyncToDrive(blob, outName, 'save');
-        return renderResultBox('Gambar ke Excel selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${imgs.length} baris metadata` }], ['Catatan: ekspor lokal menyimpan tabel metadata/dimensi gambar ke .xlsx; untuk OCR teks ke sel gunakan backend/Apps Script.'], outName);
-      }
-
       const f = files[0];
       if (mode === 'pdf_to_png' || mode === 'pdf_to_jpg') {
         if (!isPdfFile(f)) return notifyError('Harus PDF.');
@@ -801,9 +837,30 @@
         renderResultBox('Konversi PDF ke gambar selesai:', out, [], getSafeName('docCustomName', f.name, ''));
       } else {
         const name = getSafeName('docCustomName', f.name, mode === 'pdf_to_word' ? '.docx' : '.xlsx');
+        setProgress(40, 'Mengirim ke server untuk konversi akurat...');
         const sync = await trySyncToDrive(f, name, mode);
-        if (sync.syncStatus !== 'ok') return notifyError('Konversi Office gagal: ' + (sync.syncError || 'Cek URL Apps Script.'));
-        renderResultBox('Konversi Office berhasil:', [{ fileName: sync.fileName, blob: null, driveUrl: sync.driveUrl, syncStatus: 'ok' }]);
+        hideProgress();
+        if (sync.syncStatus !== 'ok') return notifyError('Konversi gagal: ' + (sync.syncError || 'Cek URL Apps Script.'));
+        const item = {
+          fileName: sync.fileName,
+          blob: null,
+          fileBase64: sync.fileBase64,
+          fileMimeType: sync.fileMimeType,
+          driveUrl: sync.driveUrl,
+          sizeKB: sync.sizeKB,
+          syncStatus: 'ok'
+        };
+        const notes = [];
+        if (sync.fileBase64 && isAutoDownloadOfficeEnabled()) {
+          const blob = materializeItemBlob(item);
+          if (blob) {
+            downloadLocal(blob, item.fileName);
+            showToast('File hasil otomatis diunduh.');
+          }
+        } else if (!sync.fileBase64) {
+          notes.push('File hasil terlalu besar untuk unduh langsung via JSON; klik Unduh untuk membuka di Google Drive.');
+        }
+        renderResultBox('Konversi berhasil (sesuai dokumen asli):', [item], notes, name);
       }
     }
 
@@ -1054,6 +1111,7 @@
       renderResultBox('Gabung PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1) }], [], outName);
     }
 
+    loadAutoDownloadPref();
     onDocModeChange();
   </script>
 </body>
