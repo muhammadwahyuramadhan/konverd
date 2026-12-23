@@ -474,7 +474,50 @@
       }
     }
 
-    function installApp() { showToast('Gunakan menu browser → Tambah ke Layar Utama.'); }
+    // --- PWA INSTALL & SERVICE WORKER ---
+    let deferredPrompt = null;
+
+    // Tangkap event PWA install dari browser (Chrome/Edge/Android)
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      // Munculkan tombol Install di Header & Drawer
+      const btnHeader = document.getElementById('btnInstallHeader');
+      const wrapDrawer = document.getElementById('installDrawerWrap');
+      if (btnHeader) { btnHeader.classList.remove('hidden'); btnHeader.classList.add('inline-flex'); }
+      if (wrapDrawer) wrapDrawer.classList.remove('hidden');
+    });
+
+    // Sembunyikan tombol jika aplikasi sudah terinstall
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      document.getElementById('btnInstallHeader')?.classList.add('hidden');
+      document.getElementById('installDrawerWrap')?.classList.add('hidden');
+      showToast('Aplikasi berhasil di-install!');
+    });
+
+    async function installApp() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          showToast('Menginstall aplikasi...');
+        }
+        deferredPrompt = null;
+        return;
+      }
+      // Panduan cadangan (misal di iOS Safari)
+      showToast('Ketuk menu browser (Share/⋮) → Tambah ke Layar Utama.');
+    }
+
+    // Daftarkan Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('SW gagal didaftarkan:', err);
+        });
+      });
+    }
 
     function resetFeature(feature) {
       if (isBusy) return showToast('Tunggu proses selesai...');
