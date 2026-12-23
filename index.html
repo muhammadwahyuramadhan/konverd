@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dokumen & Foto" />
-  <title>Konversi File Dokumen - Dokumen &amp; Foto Profesional</title> 
+  <title>Konversi File Dokumen - Dokumen &amp; Foto Profesional</title>
 
   <link rel="manifest" href="./manifest.json" />
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="" />
@@ -29,6 +29,12 @@
     .merge-card.dragging { opacity: 0.45; transform: scale(0.97); }
     .merge-card.drag-over { outline: 2px dashed #ef4444; outline-offset: 2px; }
     .hero-bg { background: radial-gradient(circle at 20% 20%, #e0f2fe 0%, #f8fafc 45%, #ffffff 100%); }
+    .dropzone { transition: all 0.15s ease; }
+    .dropzone.dragover {
+      border-color: #0284c7 !important;
+      background-color: #e0f2fe !important;
+      transform: scale(1.01);
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -110,7 +116,13 @@
       <!-- 1. KONVERSI FOTO -->
       <section id="panel-foto" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Konversi Foto</h2>
-        <input type="file" id="imgInput" accept="image/*" onchange="onImageInputChange()" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+        <div class="dropzone relative border-2 border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 rounded-xl p-6 text-center cursor-pointer" data-input="imgInput" data-label="imgDropLabel">
+          <input type="file" id="imgInput" accept="image/*" onchange="onImageInputChange()" class="hidden" />
+          <div class="text-3xl mb-2">🖼️</div>
+          <p id="imgDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas foto ke sini</p>
+          <p class="text-xs text-slate-500 mt-1">atau klik area ini untuk memilih file (JPG, PNG, WebP)</p>
+        </div>
+
         <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-4">
@@ -199,8 +211,12 @@
           </select>
           <input type="text" id="docCustomName" placeholder="Nama file hasil (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
         </div>
-        <input type="file" id="docInput" accept=".pdf,.doc,.docx,image/*" multiple class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
-        <p id="docHint" class="text-xs text-slate-500">Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.</p>
+        <div class="dropzone relative border-2 border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 rounded-xl p-6 text-center cursor-pointer" data-input="docInput" data-label="docDropLabel">
+          <input type="file" id="docInput" accept=".pdf,.doc,.docx,image/*" multiple onchange="updateDropLabel('docInput', 'docDropLabel', 'Tarik & lepas file dokumen/gambar ke sini')" class="hidden" />
+          <div class="text-3xl mb-2">📄</div>
+          <p id="docDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas file dokumen/gambar ke sini</p>
+          <p id="docHint" class="text-xs text-slate-500 mt-1">0 KB · PNG / JPG / PDF / WORD / EXCEL</p>
+        </div>
         <label class="flex items-center gap-2 text-xs text-slate-600">
           <input type="checkbox" id="docAutoDownloadOffice" checked onchange="saveAutoDownloadPref()" class="accent-sky-600" />
           <span>Auto-download file hasil Excel (.xlsx) &amp; Word (.docx) setelah selesai</span>
@@ -217,7 +233,7 @@
         <div class="result-slot" data-panel="dokumen"></div>
       </section>
 
-      <!-- 3. EDIT PDF -->
+      <!-- 3. EDIT PDF (TETAP PAKAI PILIH FILE) -->
       <section id="panel-editpdf" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Edit PDF (Rotasi, Hapus Halaman, Teks &amp; Stempel)</h2>
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -271,7 +287,12 @@
       <!-- 4. KOMPRES PDF -->
       <section id="panel-kompres" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Kompres PDF (Cerdas: Lossless + Target KB)</h2>
-        <input type="file" id="compressInput" accept="application/pdf" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700" />
+        <div class="dropzone relative border-2 border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 rounded-xl p-6 text-center cursor-pointer" data-input="compressInput" data-label="compDropLabel">
+          <input type="file" id="compressInput" accept="application/pdf" onchange="updateDropLabel('compressInput', 'compDropLabel', 'Tarik & lepas file PDF ke sini')" class="hidden" />
+          <div class="text-3xl mb-2">🗜️</div>
+          <p id="compDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas file PDF ke sini</p>
+          <p class="text-xs text-slate-500 mt-1">atau klik area ini untuk memilih file PDF</p>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <select id="compMode" class="border rounded-lg px-3 py-2 text-sm">
             <option value="smart" selected>Cerdas (Pertahankan ukuran terkecil)</option>
@@ -302,9 +323,11 @@
       <!-- 5. PEMISAH PDF -->
       <section id="panel-split" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Pemisah PDF</h2>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <input type="file" id="splitInput" accept="application/pdf" onchange="loadSplitPreview()" class="text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-red-50 file:text-red-600" />
-          <span id="splitPageInfo" class="text-xs text-slate-500">Belum ada PDF</span>
+        <div class="dropzone relative border-2 border-dashed border-red-300 bg-red-50/40 hover:bg-red-50 rounded-xl p-6 text-center cursor-pointer" data-input="splitInput" data-label="splitDropLabel">
+          <input type="file" id="splitInput" accept="application/pdf" onchange="loadSplitPreview()" class="hidden" />
+          <div class="text-3xl mb-2">✂️</div>
+          <p id="splitDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas file PDF ke sini</p>
+          <p id="splitPageInfo" class="text-xs text-slate-500 mt-1">Belum ada PDF</p>
         </div>
         <div id="splitPreviewGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-80 overflow-y-auto p-2 bg-slate-50 rounded-xl border"></div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -327,8 +350,13 @@
       <!-- 6. GABUNG PDF -->
       <section id="panel-merge" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Gabung PDF</h2>
+        <div class="dropzone relative border-2 border-dashed border-red-300 bg-red-50/40 hover:bg-red-50 rounded-xl p-6 text-center cursor-pointer" data-input="mergeInput" data-label="mergeDropLabel">
+          <input type="file" id="mergeInput" accept="application/pdf,.pdf" multiple onchange="addMergeFiles(this.files)" class="hidden" />
+          <div class="text-3xl mb-2">📑</div>
+          <p id="mergeDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas beberapa file PDF ke sini</p>
+          <p class="text-xs text-slate-500 mt-1">atau klik area ini untuk menambah file PDF</p>
+        </div>
         <div class="flex flex-wrap gap-2">
-          <input type="file" id="mergeInput" accept="application/pdf,.pdf" multiple onchange="addMergeFiles(this.files)" class="text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-red-50 file:text-red-600" />
           <button type="button" onclick="sortMergeFiles()" class="px-3 py-1.5 border rounded-lg text-xs">Urutkan A-Z</button>
           <button type="button" onclick="clearMergeFiles()" class="px-3 py-1.5 border rounded-lg text-xs text-red-600">Bersihkan</button>
         </div>
@@ -361,7 +389,7 @@
   <div id="toast" class="toast fixed bottom-5 right-5 bg-[#0f2942] text-white text-sm px-4 py-2.5 rounded-xl opacity-0 pointer-events-none z-50"></div>
 
   <script>
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';   
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';
     const MAX_SYNC_BYTES = 10 * 1024 * 1024;
     const AUTO_DOWNLOAD_KEY = 'docfoto_auto_download_office';
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -377,6 +405,93 @@
     const getSafeName = (id, fb, ext) => sanitizeBaseName(document.getElementById(id)?.value, fb) + ext;
     const isPdfFile = f => !!f && (f.name || '').toLowerCase().endsWith('.pdf');
     const isImageFile = f => !!f && (f.type?.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || ''));
+
+    function formatFileSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function getFileKind(file) {
+      if (!file) return 'FILE';
+      const name = (file.name || '').toLowerCase();
+      const mime = (file.type || '').toLowerCase();
+      const ext = name.includes('.') ? name.split('.').pop() : '';
+
+      if (ext === 'pdf' || mime === 'application/pdf') return 'PDF';
+      if (ext === 'png' || mime === 'image/png') return 'PNG';
+      if (ext === 'jpg' || ext === 'jpeg' || mime === 'image/jpeg') return 'JPG';
+      if (ext === 'webp' || mime === 'image/webp') return 'WEBP';
+      if (ext === 'gif' || mime === 'image/gif') return 'GIF';
+      if (ext === 'doc' || ext === 'docx' || mime.includes('word')) return 'WORD';
+      if (ext === 'xls' || ext === 'xlsx' || ext === 'csv' || mime.includes('sheet') || mime.includes('excel')) return 'EXCEL';
+      if (mime.startsWith('image/')) return (ext || 'IMG').toUpperCase();
+      return (ext || 'FILE').toUpperCase();
+    }
+
+    function formatFilesMeta(files) {
+      const list = Array.from(files || []).filter(Boolean);
+      if (!list.length) return '';
+      const totalBytes = list.reduce((acc, f) => acc + (f.size || 0), 0);
+      const kinds = Array.from(new Set(list.map(getFileKind)));
+      return `${formatFileSize(totalBytes)} · ${kinds.join(', ')}`;
+    }
+
+    // --- DROPZONE HANDLER ---
+    function updateDropLabel(inputId, labelId, defaultText) {
+      const input = document.getElementById(inputId);
+      const label = document.getElementById(labelId);
+      if (!input || !label) return;
+      const files = Array.from(input.files || []);
+      label.textContent = files.length ? formatFilesMeta(files) : defaultText;
+      if (inputId === 'docInput') {
+        const hint = document.getElementById('docHint');
+        if (hint) {
+          hint.textContent = files.length ? formatFilesMeta(files) : '0 KB · PNG / JPG / PDF / WORD / EXCEL';
+        }
+      }
+    }
+
+    function initDropzones() {
+      document.querySelectorAll('.dropzone').forEach(zone => {
+        const inputId = zone.dataset.input;
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        zone.addEventListener('click', () => input.click());
+
+        ['dragenter', 'dragover'].forEach(evt => {
+          zone.addEventListener(evt, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            zone.classList.add('dragover');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+          zone.addEventListener(evt, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            zone.classList.remove('dragover');
+          });
+        });
+
+        zone.addEventListener('drop', e => {
+          const dt = e.dataTransfer;
+          if (!dt || !dt.files || !dt.files.length) return;
+          if (inputId === 'mergeInput') {
+            addMergeFiles(dt.files);
+            return;
+          }
+          const transfer = new DataTransfer();
+          const filesToUse = input.multiple ? Array.from(dt.files) : [dt.files[0]];
+          filesToUse.forEach(f => transfer.items.add(f));
+          input.files = transfer.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+    }
 
     function loadAutoDownloadPref() {
       const el = document.getElementById('docAutoDownloadOffice');
@@ -463,36 +578,32 @@
 
       if (m === 'image_to_pdf') {
         input.accept = 'image/*';
-        hint.textContent = 'Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.';
       } else if (m === 'image_to_excel') {
         input.accept = 'image/*';
-        hint.textContent = 'Pilih gambar (JPG/PNG/WebP) untuk dibaca isinya (OCR) & dikonversi ke Excel (.xlsx) via Apps Script.';
       } else if (m === 'word_to_excel') {
         input.accept = '.doc,.docx';
-        hint.textContent = 'Pilih file Word (.docx) untuk dikonversi ke Excel (.xlsx) via Apps Script.';
       } else {
         input.accept = '.pdf';
-        hint.textContent = m === 'pdf_to_word' || m === 'pdf_to_excel'
-          ? 'Pilih file PDF untuk dikonversi via Apps Script.'
-          : 'Pilih file PDF untuk dirender menjadi gambar JPG/PNG.';
+      }
+
+      const files = Array.from(input.files || []);
+      if (hint) {
+        hint.textContent = files.length ? formatFilesMeta(files) : '0 KB · PNG / JPG / PDF / WORD / EXCEL';
       }
     }
 
     // --- PWA INSTALL & SERVICE WORKER ---
     let deferredPrompt = null;
 
-    // Tangkap event PWA install dari browser (Chrome/Edge/Android)
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      // Munculkan tombol Install di Header & Drawer
       const btnHeader = document.getElementById('btnInstallHeader');
       const wrapDrawer = document.getElementById('installDrawerWrap');
       if (btnHeader) { btnHeader.classList.remove('hidden'); btnHeader.classList.add('inline-flex'); }
       if (wrapDrawer) wrapDrawer.classList.remove('hidden');
     });
 
-    // Sembunyikan tombol jika aplikasi sudah terinstall
     window.addEventListener('appinstalled', () => {
       deferredPrompt = null;
       document.getElementById('btnInstallHeader')?.classList.add('hidden');
@@ -510,11 +621,9 @@
         deferredPrompt = null;
         return;
       }
-      // Panduan cadangan (misal di iOS Safari)
       showToast('Ketuk menu browser (Share/⋮) → Tambah ke Layar Utama.');
     }
 
-    // Daftarkan Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch((err) => {
@@ -531,6 +640,7 @@
 
       if (feature === 'foto') {
         document.getElementById('imgInput').value = '';
+        updateDropLabel('imgInput', 'imgDropLabel', 'Tarik & lepas foto ke sini');
         imgSourceMeta = { width: 0, height: 0, size: 0 };
         document.getElementById('resizeUnitPx').checked = true;
         onResizeUnitChange();
@@ -550,6 +660,7 @@
         document.getElementById('resizeEstimateKB').textContent = '-';
       } else if (feature === 'dokumen') {
         document.getElementById('docInput').value = '';
+        updateDropLabel('docInput', 'docDropLabel', 'Tarik & lepas file dokumen/gambar ke sini');
         document.getElementById('docMode').value = 'image_to_pdf';
         document.getElementById('docCustomName').value = '';
         document.getElementById('docScale').value = '2.0';
@@ -569,6 +680,7 @@
         editPdfBytes = null; editPdfPages = [];
       } else if (feature === 'kompres') {
         document.getElementById('compressInput').value = '';
+        updateDropLabel('compressInput', 'compDropLabel', 'Tarik & lepas file PDF ke sini');
         document.getElementById('compMode').value = 'smart';
         document.getElementById('compCustomName').value = '';
         document.getElementById('compTargetKB').value = '';
@@ -577,6 +689,7 @@
         document.getElementById('compScale').value = '1.5';
       } else if (feature === 'split') {
         document.getElementById('splitInput').value = '';
+        updateDropLabel('splitInput', 'splitDropLabel', 'Tarik & lepas file PDF ke sini');
         splitPdfDoc = null; splitTotalPages = 0; selectedPages.clear();
         document.getElementById('splitPageInfo').textContent = 'Belum ada PDF';
         document.getElementById('splitPreviewGrid').innerHTML = '';
@@ -807,6 +920,7 @@
     }
     async function onImageInputChange() {
       const f = document.getElementById('imgInput').files[0]; if (!f) return;
+      updateDropLabel('imgInput', 'imgDropLabel', 'Tarik & lepas foto ke sini');
       const img = await loadImageSafe(f);
       imgSourceMeta = { width: img.width, height: img.height, size: f.size };
       resetResizeToOriginal();
@@ -1081,6 +1195,7 @@
     // --- 5 & 6. SPLIT & MERGE ---
     async function loadSplitPreview() {
       const f = document.getElementById('splitInput').files[0]; if (!f || !isPdfFile(f)) return;
+      updateDropLabel('splitInput', 'splitDropLabel', 'Tarik & lepas file PDF ke sini');
       splitPdfDoc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
       splitTotalPages = splitPdfDoc.numPages;
       selectedPages = new Set(Array.from({ length: splitTotalPages }, (_, i) => i + 1));
@@ -1130,7 +1245,11 @@
     function clearMergeFiles() { mergeItems = []; renderMergeGrid(); }
     function renderMergeGrid() {
       const g = document.getElementById('mergePreviewGrid'); g.innerHTML = '';
+      const files = mergeItems.map(it => it.file).filter(Boolean);
       document.getElementById('mergeTotalInfo').textContent = `${mergeItems.length} file dipilih`;
+      document.getElementById('mergeDropLabel').textContent = files.length
+        ? formatFilesMeta(files)
+        : 'Tarik & lepas beberapa file PDF ke sini';
       mergeItems.forEach((it, i) => {
         const d = document.createElement('div');
         d.className = 'merge-card border rounded-lg p-2 bg-white text-center text-xs';
@@ -1160,6 +1279,7 @@
 
     loadAutoDownloadPref();
     onDocModeChange();
+    initDropzones();
   </script>
 </body>
 </html>
