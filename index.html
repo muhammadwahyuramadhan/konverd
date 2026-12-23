@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dokumen & Foto" />
-  <title>Konversi File Dokumen - Dokumen &amp; Foto Profesional</title> 
+  <title>Konversi File Dokumen - Dokumen &amp; Foto Profesional</title>
 
   <link rel="manifest" href="./manifest.json" />
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="" />
@@ -233,7 +233,7 @@
         <div class="result-slot" data-panel="dokumen"></div>
       </section>
 
-      <!-- 3. EDIT PDF (TETAP PAKAI PILIH FILE) -->
+      <!-- 3. EDIT PDF -->
       <section id="panel-editpdf" class="panel hidden p-4 sm:p-6 space-y-4">
         <h2 class="text-lg font-semibold border-b pb-3">Edit PDF (Rotasi, Hapus Halaman, Teks &amp; Stempel)</h2>
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -389,7 +389,7 @@
   <div id="toast" class="toast fixed bottom-5 right-5 bg-[#0f2942] text-white text-sm px-4 py-2.5 rounded-xl opacity-0 pointer-events-none z-50"></div>
 
   <script>
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';   
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';
     const MAX_SYNC_BYTES = 10 * 1024 * 1024;
     const AUTO_DOWNLOAD_KEY = 'docfoto_auto_download_office';
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -445,7 +445,6 @@
       return Number.isFinite(kb) && kb > 0 ? kb * 1024 : 0;
     }
 
-    // --- DROPZONE HANDLER ---
     function updateDropLabel(inputId, labelId, defaultText) {
       const input = document.getElementById(inputId);
       const label = document.getElementById(labelId);
@@ -603,7 +602,6 @@
       }
     }
 
-    // --- PWA INSTALL & SERVICE WORKER ---
     let deferredPrompt = null;
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -626,9 +624,7 @@
       if (deferredPrompt) {
         deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-          showToast('Menginstall aplikasi...');
-        }
+        if (outcome === 'accepted') showToast('Menginstall aplikasi...');
         deferredPrompt = null;
         return;
       }
@@ -884,7 +880,6 @@
       return { blob: png, width: w, height: h, downscaled: true };
     }
 
-    // --- 1. FOTO ---
     function onResizeUnitChange() {
       const pct = document.getElementById('resizeUnitPct').checked;
       document.getElementById('resizePixelsRow').classList.toggle('hidden', pct);
@@ -963,7 +958,6 @@
       renderResultBox('Konversi foto selesai:', [{ fileName: sync.fileName, blob: fitted.blob, driveUrl: sync.driveUrl, sizeKB: (fitted.blob.size / 1024).toFixed(1), meta: `${fitted.width}×${fitted.height}` }], notes, outName);
     }
 
-    // --- 2. DOKUMEN ---
     async function processDocument() {
       const files = Array.from(document.getElementById('docInput').files || []);
       if (!files.length) return notifyError('Pilih dokumen/gambar dulu.');
@@ -1045,7 +1039,6 @@
       }
     }
 
-    // --- 3. EDIT PDF ---
     function parsePageList(raw, total) {
       const txt = String(raw || '').trim();
       if (!txt) return Array.from({ length: total }, (_, i) => i + 1);
@@ -1154,7 +1147,6 @@
       renderResultBox('Edit PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${activePages.length} halaman` }], [], outName);
     }
 
-    // --- 4. KOMPRES PDF ---
     async function compressPDF() {
       const f = document.getElementById('compressInput').files[0]; if (!f || !isPdfFile(f)) return notifyError('Pilih file PDF valid.');
       const mode = document.getElementById('compMode').value;
@@ -1212,7 +1204,6 @@
       renderResultBox('Kompres PDF selesai:', [{ fileName: sync.fileName, blob: chosen, driveUrl: sync.driveUrl, sizeKB: (chosen.size / 1024).toFixed(1), syncStatus: sync.syncStatus }], notes, outName);
     }
 
-    // --- 5 & 6. SPLIT & MERGE ---
     async function loadSplitPreview() {
       const f = document.getElementById('splitInput').files[0]; if (!f || !isPdfFile(f)) return;
       updateDropLabel('splitInput', 'splitDropLabel', 'Tarik & lepas file PDF ke sini');
