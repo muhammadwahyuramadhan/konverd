@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dokumen & Foto" />
-  <title>Konversi File Dokumen - Dokumen &amp; Foto Profesional</title>
+  <title>Konversi File Dokumen - Dokumen &amp; Foto Profesional</title> 
 
   <link rel="manifest" href="./manifest.json" />
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="" />
@@ -215,7 +215,7 @@
           <input type="file" id="docInput" accept=".pdf,.doc,.docx,image/*" multiple onchange="updateDropLabel('docInput', 'docDropLabel', 'Tarik & lepas file dokumen/gambar ke sini')" class="hidden" />
           <div class="text-3xl mb-2">📄</div>
           <p id="docDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas file dokumen/gambar ke sini</p>
-          <p id="docHint" class="text-xs text-slate-500 mt-1">0 KB · PNG / JPG / PDF / WORD / EXCEL</p>
+          <p id="docHint" class="text-xs text-slate-500 mt-1">Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.</p>
         </div>
         <label class="flex items-center gap-2 text-xs text-slate-600">
           <input type="checkbox" id="docAutoDownloadOffice" checked onchange="saveAutoDownloadPref()" class="accent-sky-600" />
@@ -389,7 +389,7 @@
   <div id="toast" class="toast fixed bottom-5 right-5 bg-[#0f2942] text-white text-sm px-4 py-2.5 rounded-xl opacity-0 pointer-events-none z-50"></div>
 
   <script>
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPoO6hVdijHm-Cyyhiq8VAIBnoz4OuCx7qnFxywMNtFoChOD7M93PI02oum6IeUQI5/exec';   
     const MAX_SYNC_BYTES = 10 * 1024 * 1024;
     const AUTO_DOWNLOAD_KEY = 'docfoto_auto_download_office';
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -413,29 +413,36 @@
       return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
     }
 
-    function getFileKind(file) {
+    function getFileTypeLabel(file) {
       if (!file) return 'FILE';
       const name = (file.name || '').toLowerCase();
       const mime = (file.type || '').toLowerCase();
-      const ext = name.includes('.') ? name.split('.').pop() : '';
-
-      if (ext === 'pdf' || mime === 'application/pdf') return 'PDF';
-      if (ext === 'png' || mime === 'image/png') return 'PNG';
-      if (ext === 'jpg' || ext === 'jpeg' || mime === 'image/jpeg') return 'JPG';
-      if (ext === 'webp' || mime === 'image/webp') return 'WEBP';
-      if (ext === 'gif' || mime === 'image/gif') return 'GIF';
-      if (ext === 'doc' || ext === 'docx' || mime.includes('word')) return 'WORD';
-      if (ext === 'xls' || ext === 'xlsx' || ext === 'csv' || mime.includes('sheet') || mime.includes('excel')) return 'EXCEL';
-      if (mime.startsWith('image/')) return (ext || 'IMG').toUpperCase();
-      return (ext || 'FILE').toUpperCase();
+      if (name.endsWith('.pdf') || mime === 'application/pdf') return 'PDF';
+      if (name.endsWith('.docx') || name.endsWith('.doc') || mime.includes('word')) return 'WORD';
+      if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv') || mime.includes('sheet') || mime.includes('excel')) return 'EXCEL';
+      if (name.endsWith('.png') || mime === 'image/png') return 'PNG';
+      if (name.endsWith('.jpg') || name.endsWith('.jpeg') || mime === 'image/jpeg') return 'JPG';
+      if (name.endsWith('.webp') || mime === 'image/webp') return 'WEBP';
+      if (name.endsWith('.gif') || mime === 'image/gif') return 'GIF';
+      if (name.endsWith('.zip') || mime.includes('zip')) return 'ZIP';
+      const ext = name.includes('.') ? name.split('.').pop().toUpperCase() : '';
+      return ext || (mime.split('/')[1]?.toUpperCase() || 'FILE');
     }
 
-    function formatFilesMeta(files) {
-      const list = Array.from(files || []).filter(Boolean);
-      if (!list.length) return '';
-      const totalBytes = list.reduce((acc, f) => acc + (f.size || 0), 0);
-      const kinds = Array.from(new Set(list.map(getFileKind)));
-      return `${formatFileSize(totalBytes)} · ${kinds.join(', ')}`;
+    function getFileTypeFromName(fileName, mimeType = '') {
+      return getFileTypeLabel({ name: fileName || '', type: mimeType || '' });
+    }
+
+    function resolveResultSizeBytes(item) {
+      if (!item) return 0;
+      if (item.blob && typeof item.blob.size === 'number') return item.blob.size;
+      if (item.fileBase64) {
+        const clean = String(item.fileBase64).replace(/\s+/g, '');
+        const padding = (clean.match(/=+$/) || [''])[0].length;
+        return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
+      }
+      const kb = parseFloat(item.sizeKB);
+      return Number.isFinite(kb) && kb > 0 ? kb * 1024 : 0;
     }
 
     // --- DROPZONE HANDLER ---
@@ -444,12 +451,15 @@
       const label = document.getElementById(labelId);
       if (!input || !label) return;
       const files = Array.from(input.files || []);
-      label.textContent = files.length ? formatFilesMeta(files) : defaultText;
-      if (inputId === 'docInput') {
-        const hint = document.getElementById('docHint');
-        if (hint) {
-          hint.textContent = files.length ? formatFilesMeta(files) : '0 KB · PNG / JPG / PDF / WORD / EXCEL';
-        }
+      if (!files.length) {
+        label.textContent = defaultText;
+      } else if (files.length === 1) {
+        const f = files[0];
+        label.textContent = `${f.name} · ${formatFileSize(f.size)} · ${getFileTypeLabel(f)}`;
+      } else {
+        const totalBytes = files.reduce((acc, f) => acc + (f.size || 0), 0);
+        const types = Array.from(new Set(files.map(getFileTypeLabel))).join(', ');
+        label.textContent = `${files.length} dokumen · ${formatFileSize(totalBytes)} · ${types}`;
       }
     }
 
@@ -578,17 +588,18 @@
 
       if (m === 'image_to_pdf') {
         input.accept = 'image/*';
+        hint.textContent = 'Pilih 1 atau beberapa gambar (JPG/PNG/WebP) untuk digabung menjadi 1 PDF.';
       } else if (m === 'image_to_excel') {
         input.accept = 'image/*';
+        hint.textContent = 'Pilih gambar (JPG/PNG/WebP) untuk dibaca isinya (OCR) & dikonversi ke Excel (.xlsx) via Apps Script.';
       } else if (m === 'word_to_excel') {
         input.accept = '.doc,.docx';
+        hint.textContent = 'Pilih file Word (.docx) untuk dikonversi ke Excel (.xlsx) via Apps Script.';
       } else {
         input.accept = '.pdf';
-      }
-
-      const files = Array.from(input.files || []);
-      if (hint) {
-        hint.textContent = files.length ? formatFilesMeta(files) : '0 KB · PNG / JPG / PDF / WORD / EXCEL';
+        hint.textContent = m === 'pdf_to_word' || m === 'pdf_to_excel'
+          ? 'Pilih file PDF untuk dikonversi via Apps Script.'
+          : 'Pilih file PDF untuk dirender menjadi gambar JPG/PNG.';
       }
     }
 
@@ -762,7 +773,9 @@
         if (b) zip.file(f.fileName, await b.arrayBuffer());
       }
       const blob = await zip.generateAsync({ type: 'blob' });
-      downloadLocal(blob, sanitizeBaseName(lastZipBaseName, 'hasil') + '.zip');
+      const zipName = sanitizeBaseName(lastZipBaseName, 'hasil') + '.zip';
+      downloadLocal(blob, zipName);
+      showToast(`ZIP siap (${formatFileSize(blob.size)} · ${getFileTypeFromName(zipName)})`);
     }
 
     function deleteResultItem(index) {
@@ -775,11 +788,17 @@
     function renderResultBox(title, items, notes = [], zipBase = 'hasil') {
       generatedFiles = items; lastResultTitle = title; lastResultNotes = notes; lastZipBaseName = zipBase;
       if (!items.length) return clearStatusBox();
-      const rows = items.map((it, i) => `
+      const rows = items.map((it, i) => {
+        const sizeBytes = resolveResultSizeBytes(it);
+        const sizeLabel = sizeBytes > 0 ? formatFileSize(sizeBytes) : (it.sizeKB ? formatFileSize(Number(it.sizeKB) * 1024) : '-');
+        const typeLabel = getFileTypeFromName(it.fileName, it.fileMimeType || it.blob?.type || '');
+        const infoParts = [sizeLabel, typeLabel];
+        if (it.meta) infoParts.push(it.meta);
+        return `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white border rounded-lg p-2.5 mt-2">
           <div>
             <div class="font-semibold text-xs sm:text-sm">${escapeHtml(it.fileName)}</div>
-            <div class="text-[11px] text-slate-500">${it.sizeKB ? it.sizeKB + ' KB' : ''} ${it.meta ? '· ' + escapeHtml(it.meta) : ''}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(infoParts.join(' · '))}</div>
           </div>
           <div class="flex flex-wrap gap-2">
             ${(it.blob || it.fileBase64 || it.driveUrl)
@@ -787,7 +806,8 @@
               : ''}
             <button type="button" onclick="deleteResultItem(${i})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs px-3 py-1.5 rounded-lg">Hapus</button>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
       const noteHtml = notes.map(n => `<div class="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">${escapeHtml(n)}</div>`).join('');
       const zipBtn = items.filter(x => x.blob || x.fileBase64).length > 1 ? `<button type="button" onclick="downloadAllAsZip()" class="mt-3 bg-emerald-700 text-white text-xs px-4 py-2 rounded-lg">Unduh Semua (.ZIP)</button>` : '';
       setStatus(`<div class="font-semibold">${escapeHtml(title)}</div>${noteHtml}${rows}${zipBtn}`, false, activeResultPanel);
@@ -1185,7 +1205,7 @@
         }
       }
 
-      if (chosen.size > f.size) notes.push(`Hasil (${(chosen.size / 1024).toFixed(1)} KB) lebih besar dari asli (${(f.size / 1024).toFixed(1)} KB).`);
+      if (chosen.size > f.size) notes.push(`Hasil (${formatFileSize(chosen.size)}) lebih besar dari asli (${formatFileSize(f.size)}).`);
       hideProgress();
       const outName = getSafeName('compCustomName', f.name + '_kompres', '.pdf');
       const sync = await trySyncToDrive(chosen, outName, 'save');
@@ -1245,10 +1265,10 @@
     function clearMergeFiles() { mergeItems = []; renderMergeGrid(); }
     function renderMergeGrid() {
       const g = document.getElementById('mergePreviewGrid'); g.innerHTML = '';
-      const files = mergeItems.map(it => it.file).filter(Boolean);
+      const totalBytes = mergeItems.reduce((acc, it) => acc + (it.file?.size || 0), 0);
       document.getElementById('mergeTotalInfo').textContent = `${mergeItems.length} file dipilih`;
-      document.getElementById('mergeDropLabel').textContent = files.length
-        ? formatFilesMeta(files)
+      document.getElementById('mergeDropLabel').textContent = mergeItems.length
+        ? `${mergeItems.length} dokumen · ${formatFileSize(totalBytes)} · PDF`
         : 'Tarik & lepas beberapa file PDF ke sini';
       mergeItems.forEach((it, i) => {
         const d = document.createElement('div');
@@ -1260,7 +1280,7 @@
           const from = mergeItems.findIndex(x => x.id === draggedMergeId);
           if (from >= 0 && from !== i) { const [m] = mergeItems.splice(from, 1); mergeItems.splice(i, 0, m); renderMergeGrid(); }
         };
-        d.innerHTML = `<div class="font-bold mb-1">${i + 1}</div><img src="${it.thumb}" class="h-24 mx-auto object-contain"/><div class="truncate mt-1">${escapeHtml(it.file.name)}</div>`;
+        d.innerHTML = `<div class="font-bold mb-1">${i + 1}</div><img src="${it.thumb}" class="h-24 mx-auto object-contain"/><div class="truncate mt-1">${escapeHtml(it.file.name)}</div><div class="text-[10px] text-slate-500">${formatFileSize(it.file.size)} · ${getFileTypeLabel(it.file)}</div>`;
         g.appendChild(d);
       });
     }
