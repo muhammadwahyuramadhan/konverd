@@ -1,31 +1,22 @@
-{
-  "name": "Dokumen & Foto - Kredibel & Profesional",
-  "short_name": "Dokumen & Foto",
-  "description": "Portal manajemen, konversi, kompresi, pemisahan, dan penggabungan dokumen & foto profesional.",
-  "start_url": "./",
+  "name": "Dokumen & Foto Profesional",
+  "short_name": "Konverd Dokumen",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#0f172a",
+  "background_color": "#f8fafc",
   "theme_color": "#0f2942",
   "icons": [
     {
-      "src": "./logo-mwr.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "./logo-mwr.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./logo-mwr.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
