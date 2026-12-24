@@ -1,7 +1,7 @@
 {
-  "name": "Dokumen & Foto - Kredibel & Profesional",
-  "short_name": "Konverd Dokumen",
-  "description": "Konversi foto & dokumen (Gambar, PDF, Word, Excel), edit PDF, kompres, pisah, dan gabung PDF.",
+  "name": "Konversi File Dokumen - Dokumen & Foto Profesional",
+  "short_name": "Konverd Dokumen & Foto",
+  "description": "Konversi foto & dokumen lengkap, edit PDF, kompres, pisah, dan gabung PDF.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,16 +10,16 @@
   "theme_color": "#0f2942",
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
+      "src": "./logo-mwr.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "./logo-mwr.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }
