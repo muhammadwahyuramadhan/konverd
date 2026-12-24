@@ -118,7 +118,8 @@
         <h2 class="text-lg font-semibold border-b pb-3">Konversi Foto</h2>
         <div class="dropzone relative border-2 border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 rounded-xl p-6 text-center cursor-pointer" data-input="imgInput" data-label="imgDropLabel">
           <input type="file" id="imgInput" accept="image/*" onchange="onImageInputChange()" class="hidden" />
-          <div class="text-3xl mb-2">🖼️</div>
+          <div id="imgDropIcon" class="text-3xl mb-2">🖼️</div>
+          <img id="imgPreview" alt="Preview Foto" class="hidden max-h-60 mx-auto mb-3 rounded-lg shadow-sm border border-slate-200 object-contain bg-white" />
           <p id="imgDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas foto ke sini</p>
           <p class="text-xs text-slate-500 mt-1">atau klik area ini untuk memilih file (JPG, PNG, WebP)</p>
         </div>
@@ -394,7 +395,7 @@
     const AUTO_DOWNLOAD_KEY = 'docfoto_auto_download_office';
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    let isBusy = false, aspectLocked = true, imgSourceMeta = { width: 0, height: 0, size: 0 };
+    let isBusy = false, aspectLocked = true, imgSourceMeta = { width: 0, height: 0, size: 0 }, imgPreviewUrl = null;
     let mergeItems = [], draggedMergeId = null, splitPdfDoc = null, splitTotalPages = 0, selectedPages = new Set();
     let editPdfBytes = null, editPdfPages = [];
     let generatedFiles = [], lastResultTitle = '', lastResultNotes = [], lastZipBaseName = 'hasil_dokumen', activeResultPanel = 'dokumen';
@@ -647,6 +648,16 @@
 
       if (feature === 'foto') {
         document.getElementById('imgInput').value = '';
+        if (imgPreviewUrl) {
+          URL.revokeObjectURL(imgPreviewUrl);
+          imgPreviewUrl = null;
+        }
+        const previewEl = document.getElementById('imgPreview');
+        if (previewEl) {
+          previewEl.src = '';
+          previewEl.classList.add('hidden');
+        }
+        document.getElementById('imgDropIcon')?.classList.remove('hidden');
         updateDropLabel('imgInput', 'imgDropLabel', 'Tarik & lepas foto ke sini');
         imgSourceMeta = { width: 0, height: 0, size: 0 };
         document.getElementById('resizeUnitPx').checked = true;
@@ -936,6 +947,14 @@
     async function onImageInputChange() {
       const f = document.getElementById('imgInput').files[0]; if (!f) return;
       updateDropLabel('imgInput', 'imgDropLabel', 'Tarik & lepas foto ke sini');
+      if (imgPreviewUrl) URL.revokeObjectURL(imgPreviewUrl);
+      imgPreviewUrl = URL.createObjectURL(f);
+      const previewEl = document.getElementById('imgPreview');
+      if (previewEl) {
+        previewEl.src = imgPreviewUrl;
+        previewEl.classList.remove('hidden');
+      }
+      document.getElementById('imgDropIcon')?.classList.add('hidden');
       const img = await loadImageSafe(f);
       imgSourceMeta = { width: img.width, height: img.height, size: f.size };
       resetResizeToOriginal();
