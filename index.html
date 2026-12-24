@@ -395,7 +395,7 @@
     const AUTO_DOWNLOAD_KEY = 'docfoto_auto_download_office';
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    let isBusy = false, aspectLocked = true, imgSourceMeta = { width: 0, height: 0, size: 0 }, imgPreviewUrl = null;
+    let isBusy = false, aspectLocked = true, imgSourceMeta = { width: 0, height: 0, size: 0 };
     let mergeItems = [], draggedMergeId = null, splitPdfDoc = null, splitTotalPages = 0, selectedPages = new Set();
     let editPdfBytes = null, editPdfPages = [];
     let generatedFiles = [], lastResultTitle = '', lastResultNotes = [], lastZipBaseName = 'hasil_dokumen', activeResultPanel = 'dokumen';
@@ -648,16 +648,17 @@
 
       if (feature === 'foto') {
         document.getElementById('imgInput').value = '';
-        if (imgPreviewUrl) {
-          URL.revokeObjectURL(imgPreviewUrl);
-          imgPreviewUrl = null;
-        }
         const previewEl = document.getElementById('imgPreview');
+        const iconEl = document.getElementById('imgDropIcon');
         if (previewEl) {
           previewEl.src = '';
           previewEl.classList.add('hidden');
+          previewEl.style.display = 'none';
         }
-        document.getElementById('imgDropIcon')?.classList.remove('hidden');
+        if (iconEl) {
+          iconEl.classList.remove('hidden');
+          iconEl.style.display = '';
+        }
         updateDropLabel('imgInput', 'imgDropLabel', 'Tarik & lepas foto ke sini');
         imgSourceMeta = { width: 0, height: 0, size: 0 };
         document.getElementById('resizeUnitPx').checked = true;
@@ -945,19 +946,37 @@
       document.getElementById('resizeEstimateKB').textContent = t > 0 ? `≤ ${t} KB` : `~${(imgSourceMeta.size / 1024).toFixed(0)} KB`;
     }
     async function onImageInputChange() {
-      const f = document.getElementById('imgInput').files[0]; if (!f) return;
+      const input = document.getElementById('imgInput');
+      const f = input?.files?.[0];
+      if (!f) return;
+
       updateDropLabel('imgInput', 'imgDropLabel', 'Tarik & lepas foto ke sini');
-      if (imgPreviewUrl) URL.revokeObjectURL(imgPreviewUrl);
-      imgPreviewUrl = URL.createObjectURL(f);
+
       const previewEl = document.getElementById('imgPreview');
-      if (previewEl) {
-        previewEl.src = imgPreviewUrl;
-        previewEl.classList.remove('hidden');
+      const iconEl = document.getElementById('imgDropIcon');
+
+      // Tampilkan preview langsung menggunakan FileReader
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (previewEl) {
+          previewEl.src = e.target.result;
+          previewEl.classList.remove('hidden');
+          previewEl.style.display = 'block';
+        }
+        if (iconEl) {
+          iconEl.classList.add('hidden');
+          iconEl.style.display = 'none';
+        }
+      };
+      reader.readAsDataURL(f);
+
+      try {
+        const img = await loadImageSafe(f);
+        imgSourceMeta = { width: img.width, height: img.height, size: f.size };
+        resetResizeToOriginal();
+      } catch (err) {
+        showToast('Gagal membaca dimensi gambar.');
       }
-      document.getElementById('imgDropIcon')?.classList.add('hidden');
-      const img = await loadImageSafe(f);
-      imgSourceMeta = { width: img.width, height: img.height, size: f.size };
-      resetResizeToOriginal();
     }
     async function processImage() {
       const f = document.getElementById('imgInput').files[0]; if (!f) return notifyError('Pilih foto dulu.');
