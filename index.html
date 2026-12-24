@@ -35,6 +35,95 @@
       background-color: #e0f2fe !important;
       transform: scale(1.01);
     }
+    /* Gaya kartu radio Tingkat Kompresi */
+    .comp-level-card { transition: all 0.15s ease; }
+    .comp-level-card.active {
+      border-color: #475569;
+      background-color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .comp-level-card .radio-ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 1.5px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .comp-level-card.active .radio-ring { border-color: #0f172a; }
+    .comp-level-card .radio-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background-color: transparent;
+      transition: background-color 0.15s ease;
+    }
+    .comp-level-card.active .radio-dot { background-color: #0f172a; }
+
+    /* Gaya Menu Pemisah PDF */
+    .split-mode-tab { transition: all 0.15s ease; position: relative; }
+    .split-mode-tab.active { background-color: #ffffff; color: #0f172a; font-weight: 600; }
+    .split-mode-tab:not(.active) { background-color: #f8fafc; color: #64748b; }
+    .split-mode-tab .tab-check {
+      display: none;
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #22c55e;
+      color: #fff;
+      font-size: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .split-mode-tab.active .tab-check { display: flex; }
+
+    .split-extract-btn { transition: all 0.15s ease; }
+    .split-extract-btn.active {
+      border-color: #e5322d;
+      background-color: #fff5f5;
+      color: #e5322d;
+      font-weight: 600;
+    }
+    .split-extract-btn:not(.active) {
+      border-color: #e2e8f0;
+      background-color: #f8fafc;
+      color: #64748b;
+    }
+
+    .split-page-card {
+      position: relative;
+      background: #fff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 0.75rem;
+      padding: 0.65rem 0.65rem 0.45rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .split-page-card:hover { border-color: #94a3b8; }
+    .split-page-card.selected { border-color: #cbd5e1; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+    .split-page-card .page-check {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #22c55e;
+      color: #fff;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 5;
+    }
+    .split-page-card.selected .page-check { display: flex; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -291,66 +380,223 @@
       </section>
 
       <!-- 4. KOMPRES PDF -->
-      <section id="panel-kompres" class="panel hidden p-4 sm:p-6 space-y-4">
-        <h2 class="text-lg font-semibold border-b pb-3">Kompres PDF (Cerdas: Lossless + Wajib Target KB)</h2>
-        <div class="dropzone relative border-2 border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 rounded-xl p-6 text-center cursor-pointer" data-input="compressInput" data-label="compDropLabel">
-          <input type="file" id="compressInput" accept="application/pdf" onchange="updateDropLabel('compressInput', 'compDropLabel', 'Tarik & lepas file PDF ke sini')" class="hidden" />
-          <div class="text-3xl mb-2">🗜️</div>
-          <p id="compDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas file PDF ke sini</p>
-          <p class="text-xs text-slate-500 mt-1">atau klik area ini untuk memilih file PDF</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <select id="compMode" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="smart" selected>Cerdas (Paksa sesuai Target KB bila diisi)</option>
-            <option value="lossless">Metadata / Lossless saja (teks tetap tajam)</option>
-            <option value="raster">Kompres Visual JPEG (untuk PDF scan berat)</option>
-          </select>
-          <input type="text" id="compCustomName" placeholder="Nama file hasil (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
-          <input type="number" id="compTargetKB" placeholder="Target maks (KB, opsional)" class="border rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs text-slate-600">Kualitas JPEG: <span id="compQualityVal">78</span>%</label>
-            <input type="range" id="compQuality" min="25" max="95" value="78" oninput="document.getElementById('compQualityVal').textContent=this.value" class="w-full accent-sky-600" />
+      <section id="panel-kompres" class="panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+          <div class="lg:col-span-8 bg-[#f4f5f7] relative p-6 sm:p-8 flex flex-col justify-center items-center border-b lg:border-b-0 lg:border-r border-slate-200">
+            <input type="file" id="compressInput" accept="application/pdf" multiple onchange="onCompressInputChange(this.files)" class="hidden" />
+
+            <button type="button" id="compAddBtn" onclick="document.getElementById('compressInput').click()" title="Tambah / Ganti file PDF"
+              class="hidden absolute top-5 right-5 w-11 h-11 rounded-full bg-[#e5322d] hover:bg-[#c8231e] text-white shadow-lg flex items-center justify-center transition transform hover:scale-105 z-10">
+              <span id="compCountBadge" class="absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+            </button>
+
+            <div id="compEmptyState" class="dropzone w-full max-w-md border-2 border-dashed border-slate-300 bg-white/80 hover:bg-white rounded-2xl p-10 text-center cursor-pointer" data-input="compressInput" data-label="compDropLabel">
+              <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-red-50 text-[#e5322d] flex items-center justify-center text-3xl">🗜️</div>
+              <p id="compDropLabel" class="text-base font-bold text-slate-800">Pilih file PDF</p>
+              <p class="text-xs text-slate-500 mt-1">atau tarik &amp; lepas PDF ke area ini</p>
+            </div>
+
+            <div id="compPreviewGrid" class="hidden w-full flex flex-wrap justify-center items-start gap-6"></div>
+            <div class="w-full mt-6 result-slot" data-panel="kompres"></div>
           </div>
-          <select id="compScale" class="border rounded-lg px-3 py-2 text-sm">
-            <option value="1.15">Ringan (1.15x)</option>
-            <option value="1.5" selected>Tajam Seimbang (1.5x)</option>
-            <option value="1.9">Sangat Tajam (1.9x)</option>
-          </select>
+
+          <div class="lg:col-span-4 bg-white p-6 flex flex-col justify-between">
+            <div class="space-y-4">
+              <h2 class="text-xl font-bold text-slate-900 text-center pb-3 border-b border-slate-100">Tingkat kompresi</h2>
+
+              <div class="space-y-3" id="compLevelGroup">
+                <button type="button" data-level="extreme" onclick="selectCompLevel('extreme')"
+                  class="comp-level-card w-full text-left border border-slate-200 rounded-xl p-4 flex items-center gap-3.5 hover:border-slate-400">
+                  <span class="radio-ring"><span class="radio-dot"></span></span>
+                  <div>
+                    <div class="font-semibold text-sm text-slate-900">Kompresi ekstrem</div>
+                    <div class="text-xs text-slate-500 mt-0.5">Kualitas kurang, kompresi tinggi</div>
+                  </div>
+                </button>
+
+                <button type="button" data-level="recommended" onclick="selectCompLevel('recommended')"
+                  class="comp-level-card active w-full text-left border border-slate-200 rounded-xl p-4 flex items-center gap-3.5 hover:border-slate-400">
+                  <span class="radio-ring"><span class="radio-dot"></span></span>
+                  <div>
+                    <div class="font-semibold text-sm text-slate-900">Kompresi yang disarankan</div>
+                    <div class="text-xs text-slate-500 mt-0.5">Kualitas bagus, kompresi bagus</div>
+                  </div>
+                </button>
+
+                <button type="button" data-level="low" onclick="selectCompLevel('low')"
+                  class="comp-level-card w-full text-left border border-slate-200 rounded-xl p-4 flex items-center gap-3.5 hover:border-slate-400">
+                  <span class="radio-ring"><span class="radio-dot"></span></span>
+                  <div>
+                    <div class="font-semibold text-sm text-slate-900">Kompresi rendah</div>
+                    <div class="text-xs text-slate-500 mt-0.5">Kualitas tinggi, kompresi kurang</div>
+                  </div>
+                </button>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Target maks (KB, opsional)</label>
+                  <input type="number" id="compTargetKB" placeholder="Contoh: 200 atau 1000" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-slate-400" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Nama file hasil (opsional)</label>
+                  <input type="text" id="compCustomName" placeholder="hasil_kompres" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-slate-400" />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-6 space-y-2.5">
+              <button type="button" onclick="runGuarded(this, compressPDF)"
+                class="w-full bg-[#e5322d] hover:bg-[#c8231e] text-white font-bold text-base py-3.5 px-5 rounded-xl shadow-md flex items-center justify-center gap-2.5 transition">
+                <span>Kompres PDF</span>
+                <span class="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-sm leading-none">→</span>
+              </button>
+              <button type="button" onclick="resetFeature('kompres')"
+                class="w-full text-xs text-slate-500 hover:text-slate-800 py-1.5 font-medium">
+                Reset pilihan
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="runGuarded(this, compressPDF)" class="bg-[#0f2942] text-white px-5 py-2.5 rounded-lg text-sm font-medium">Kompres &amp; Unduh PDF</button>
-          <button type="button" onclick="resetFeature('kompres')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
-        </div>
-        <div class="result-slot" data-panel="kompres"></div>
       </section>
 
-      <!-- 5. PEMISAH PDF -->
-      <section id="panel-split" class="panel hidden p-4 sm:p-6 space-y-4">
-        <h2 class="text-lg font-semibold border-b pb-3">Pemisah PDF</h2>
-        <div class="dropzone relative border-2 border-dashed border-red-300 bg-red-50/40 hover:bg-red-50 rounded-xl p-6 text-center cursor-pointer" data-input="splitInput" data-label="splitDropLabel">
-          <input type="file" id="splitInput" accept="application/pdf" onchange="loadSplitPreview()" class="hidden" />
-          <div class="text-3xl mb-2">✂️</div>
-          <p id="splitDropLabel" class="text-sm font-semibold text-[#0f2942]">Tarik &amp; lepas file PDF ke sini</p>
-          <p id="splitPageInfo" class="text-xs text-slate-500 mt-1">Belum ada PDF</p>
+      <!-- 5. PEMISAH PDF (Tampilan 2 Kolom seperti gambar) -->
+      <section id="panel-split" class="panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
+          <!-- Kiri: Grid Pratinjau Halaman PDF -->
+          <div class="lg:col-span-8 bg-[#f4f5f7] relative p-5 sm:p-7 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200">
+            <input type="file" id="splitInput" accept="application/pdf" onchange="loadSplitPreview()" class="hidden" />
+
+            <!-- Tombol Ganti PDF saat file sudah dimuat -->
+            <button type="button" id="splitChangeBtn" onclick="document.getElementById('splitInput').click()" title="Ganti file PDF"
+              class="hidden absolute top-4 right-4 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm z-10">
+              Ganti PDF
+            </button>
+
+            <!-- Dropzone awal sebelum PDF dipilih -->
+            <div id="splitEmptyState" class="dropzone my-auto mx-auto w-full max-w-md border-2 border-dashed border-slate-300 bg-white/85 hover:bg-white rounded-2xl p-10 text-center cursor-pointer" data-input="splitInput" data-label="splitDropLabel">
+              <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-red-50 text-[#e5322d] flex items-center justify-center text-3xl">✂️</div>
+              <p id="splitDropLabel" class="text-base font-bold text-slate-800">Pilih file PDF</p>
+              <p id="splitPageInfo" class="text-xs text-slate-500 mt-1">atau tarik &amp; lepas file PDF ke area ini</p>
+            </div>
+
+            <!-- Grid kartu halaman -->
+            <div id="splitPreviewGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 max-h-[520px] overflow-y-auto p-2"></div>
+
+            <div class="w-full mt-5 result-slot" data-panel="split"></div>
+          </div>
+
+          <!-- Kanan: Panel Pisahkan -->
+          <div class="lg:col-span-4 bg-white flex flex-col justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 text-center py-4 border-b border-slate-200">Pisahkan</h2>
+
+              <!-- 3 Tab: Rentang / Halaman / Ukuran -->
+              <div class="grid grid-cols-3 border-b border-slate-200">
+                <button type="button" data-mode="range" onclick="setSplitTabMode('range')" class="split-mode-tab py-3.5 px-2 flex flex-col items-center gap-1.5 border-r border-slate-200 text-xs">
+                  <span class="tab-check">✓</span>
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="3" y="5" width="7" height="14" rx="1"/>
+                    <rect x="14" y="5" width="7" height="14" rx="1"/>
+                    <path d="M10 12h4" stroke-dasharray="2 1"/>
+                  </svg>
+                  <span>Rentang</span>
+                </button>
+                <button type="button" data-mode="pages" onclick="setSplitTabMode('pages')" class="split-mode-tab active py-3.5 px-2 flex flex-col items-center gap-1.5 border-r border-slate-200 text-xs">
+                  <span class="tab-check">✓</span>
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="4" y="5" width="6" height="14" rx="1"/>
+                    <rect x="14" y="4" width="6" height="4" rx="0.5"/>
+                    <rect x="14" y="10" width="6" height="4" rx="0.5"/>
+                    <rect x="14" y="16" width="6" height="4" rx="0.5"/>
+                  </svg>
+                  <span>Halaman</span>
+                </button>
+                <button type="button" data-mode="size" onclick="setSplitTabMode('size')" class="split-mode-tab py-3.5 px-2 flex flex-col items-center gap-1.5 text-xs">
+                  <span class="tab-check">✓</span>
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="3" y="6" width="7" height="12" rx="1"/>
+                    <rect x="13" y="4" width="8" height="8" rx="1"/>
+                    <path d="M13 17h8M17 14v6"/>
+                  </svg>
+                  <span>Ukuran</span>
+                </button>
+              </div>
+
+              <!-- Konten Panel Kanan -->
+              <div class="p-5 space-y-4">
+                <!-- Mode Halaman -->
+                <div id="splitModePagesWrap" class="space-y-4">
+                  <div>
+                    <div class="text-xs font-semibold text-slate-700 mb-2">Mode ekstrak:</div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <button type="button" id="btnExtractAll" onclick="setSplitExtractMode('all')" class="split-extract-btn rounded-lg border py-2.5 px-3 text-xs leading-snug">
+                        Ekstrak semua<br/>halaman
+                      </button>
+                      <button type="button" id="btnExtractSelect" onclick="setSplitExtractMode('select')" class="split-extract-btn active rounded-lg border py-2.5 px-3 text-xs leading-snug">
+                        Pilih halaman
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="splitRange" class="block text-xs font-semibold text-slate-700 mb-1.5">Halaman yang akan diekstrak:</label>
+                    <input type="text" id="splitRange" placeholder="contoh: 1, 5-8" oninput="syncRangeToSelection()"
+                      class="w-full border border-slate-400 rounded-md px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-slate-700" />
+                  </div>
+                </div>
+
+                <!-- Mode Rentang -->
+                <div id="splitModeRangeWrap" class="hidden space-y-3">
+                  <div class="text-xs font-semibold text-slate-700">Masukkan rentang halaman:</div>
+                  <input type="text" id="splitRangeCustom" placeholder="contoh: 1-3, 5, 7-9" oninput="document.getElementById('splitRange').value=this.value; syncRangeToSelection();"
+                    class="w-full border border-slate-400 rounded-md px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-slate-700" />
+                  <p class="text-[11px] text-slate-500">Pisahkan setiap rentang atau nomor halaman dengan koma.</p>
+                </div>
+
+                <!-- Mode Ukuran -->
+                <div id="splitModeSizeWrap" class="hidden space-y-3">
+                  <label for="splitTargetKB" class="block text-xs font-semibold text-slate-700">Target ukuran maks (KB):</label>
+                  <input type="number" id="splitTargetKB" placeholder="Contoh: 500"
+                    class="w-full border border-slate-400 rounded-md px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-slate-700" />
+                  <p class="text-[11px] text-slate-500">Hasil pemisahan akan otomatis dikompres jika melebihi batas KB ini.</p>
+                </div>
+
+                <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer pt-1">
+                  <input type="checkbox" id="splitMergeCheckbox" onchange="updateSplitSummary()" class="mt-0.5 w-4 h-4 rounded border-slate-300 accent-[#e5322d]" />
+                  <span>Gabungkan halaman yang diekstrak ke dalam satu file PDF.</span>
+                </label>
+
+                <div class="pt-1">
+                  <input type="text" id="splitCustomName" placeholder="Nama file hasil (opsional)"
+                    class="w-full border border-slate-200 rounded-md px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-slate-400" />
+                </div>
+
+                <div id="splitInfoCallout" class="flex items-start gap-2.5 bg-[#e6f3fc] border border-[#9cc9ea] rounded-lg p-3 text-xs text-slate-700">
+                  <span class="shrink-0 w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-[10px] font-bold mt-0.5">i</span>
+                  <span id="splitInfoText">Pilih halaman yang ingin diekstrak untuk membuat file PDF baru.</span>
+                </div>
+
+                <p id="splitRangeError" class="hidden text-xs text-red-600"></p>
+              </div>
+            </div>
+
+            <!-- Tombol Bawah -->
+            <div class="p-5 pt-2 space-y-2">
+              <button type="button" onclick="runGuarded(this, splitPDF)"
+                class="w-full bg-[#e5322d] hover:bg-[#c8231e] text-white font-bold text-base py-3.5 px-5 rounded-xl shadow-md flex items-center justify-center gap-2.5 transition">
+                <span>Pisahkan PDF</span>
+                <span class="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-sm leading-none">→</span>
+              </button>
+              <button type="button" onclick="resetFeature('split')" class="w-full text-xs text-slate-500 hover:text-slate-800 py-1 font-medium">
+                Reset pilihan
+              </button>
+            </div>
+          </div>
         </div>
-        <div id="splitPreviewGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-80 overflow-y-auto p-2 bg-slate-50 rounded-xl border"></div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input type="text" id="splitRange" placeholder="Rentang, mis. 1-3, 5" oninput="syncRangeToSelection()" class="border rounded-lg px-3 py-2 text-sm" />
-          <input type="text" id="splitCustomName" placeholder="Nama file hasil (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
-          <input type="number" id="splitTargetKB" placeholder="Target KB (opsional)" class="border rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <label class="flex items-center gap-2 text-xs text-slate-600">
-          <input type="checkbox" id="splitMergeCheckbox" checked class="accent-red-600" />
-          <span>Gabungkan halaman terpilih ke 1 PDF</span>
-        </label>
-        <p id="splitRangeError" class="hidden text-xs text-red-600"></p>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="runGuarded(this, splitPDF)" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium">Pisahkan PDF</button>
-          <button type="button" onclick="resetFeature('split')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-medium">Reset</button>
-        </div>
-        <div class="result-slot" data-panel="split"></div>
       </section>
 
       <!-- 6. GABUNG PDF -->
@@ -410,8 +656,10 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
     let isBusy = false, aspectLocked = true, imgSourceMeta = { width: 0, height: 0, size: 0 };
-    let mergeItems = [], draggedMergeId = null, splitPdfDoc = null, splitTotalPages = 0, selectedPages = new Set();
+    let mergeItems = [], draggedMergeId = null;
+    let splitPdfDoc = null, splitTotalPages = 0, selectedPages = new Set(), splitTabMode = 'pages', splitExtractMode = 'select';
     let editPdfBytes = null, editPdfPages = [];
+    let compressItems = [], compLevel = 'recommended';
     let generatedFiles = [], lastResultTitle = '', lastResultNotes = [], lastZipBaseName = 'hasil_dokumen', activeResultPanel = 'dokumen';
 
     const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -504,10 +752,8 @@
         zone.addEventListener('drop', e => {
           const dt = e.dataTransfer;
           if (!dt || !dt.files || !dt.files.length) return;
-          if (inputId === 'mergeInput') {
-            addMergeFiles(dt.files);
-            return;
-          }
+          if (inputId === 'mergeInput') { addMergeFiles(dt.files); return; }
+          if (inputId === 'compressInput') { onCompressInputChange(dt.files); return; }
           const transfer = new DataTransfer();
           const filesToUse = input.multiple ? Array.from(dt.files) : [dt.files[0]];
           filesToUse.forEach(f => transfer.items.add(f));
@@ -709,24 +955,29 @@
         editPdfBytes = null; editPdfPages = [];
       } else if (feature === 'kompres') {
         document.getElementById('compressInput').value = '';
-        updateDropLabel('compressInput', 'compDropLabel', 'Tarik & lepas file PDF ke sini');
-        document.getElementById('compMode').value = 'smart';
+        compressItems = [];
         document.getElementById('compCustomName').value = '';
         document.getElementById('compTargetKB').value = '';
-        document.getElementById('compQuality').value = 78;
-        document.getElementById('compQualityVal').textContent = '78';
-        document.getElementById('compScale').value = '1.5';
+        selectCompLevel('recommended');
+        renderCompressPreview();
       } else if (feature === 'split') {
         document.getElementById('splitInput').value = '';
-        updateDropLabel('splitInput', 'splitDropLabel', 'Tarik & lepas file PDF ke sini');
-        splitPdfDoc = null; splitTotalPages = 0; selectedPages.clear();
-        document.getElementById('splitPageInfo').textContent = 'Belum ada PDF';
+        document.getElementById('splitDropLabel').textContent = 'Pilih file PDF';
+        document.getElementById('splitPageInfo').textContent = 'atau tarik & lepas file PDF ke area ini';
+        document.getElementById('splitEmptyState').classList.remove('hidden');
+        document.getElementById('splitPreviewGrid').classList.add('hidden');
         document.getElementById('splitPreviewGrid').innerHTML = '';
+        document.getElementById('splitChangeBtn').classList.add('hidden');
+        splitPdfDoc = null; splitTotalPages = 0; selectedPages.clear();
         document.getElementById('splitRange').value = '';
+        document.getElementById('splitRangeCustom').value = '';
         document.getElementById('splitCustomName').value = '';
         document.getElementById('splitTargetKB').value = '';
-        document.getElementById('splitMergeCheckbox').checked = true;
+        document.getElementById('splitMergeCheckbox').checked = false;
         document.getElementById('splitRangeError').classList.add('hidden');
+        setSplitTabMode('pages');
+        setSplitExtractMode('select');
+        updateSplitSummary();
       } else if (feature === 'merge') {
         document.getElementById('mergeInput').value = '';
         clearMergeFiles();
@@ -837,7 +1088,6 @@
     });
 
     async function trySyncToDrive(blob, fileName, action = 'save', extra = {}) {
-      const userName = (localStorage.getItem('docfoto_username') || 'Anonim').trim() || 'Anonim';
       if (!APPS_SCRIPT_URL.startsWith('https://')) return { syncStatus: 'skipped', fileName };
       if (blob.size > MAX_SYNC_BYTES) return { syncStatus: 'size_limit', fileName };
       try {
@@ -845,7 +1095,6 @@
         const payload = {
           action,
           menuLabel: extra.menuLabel || PANEL_MENU_LABELS[activeResultPanel] || '',
-          userName,
           fileName,
           mimeType: blob.type || 'application/octet-stream',
           base64,
@@ -873,7 +1122,6 @@
       }
     }
 
-    // Pemaksaan kompresi PDF sampai target KB (tanpa lossless bypass)
     async function fitPdfToTargetKB(pdfBytes, targetKB) {
       const targetBytes = targetKB * 1024;
       const pdfjsDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
@@ -1131,18 +1379,38 @@
 
     function parsePageList(raw, total) {
       const txt = String(raw || '').trim();
-      if (!txt) return Array.from({ length: total }, (_, i) => i + 1);
+      if (!txt) return [];
       const set = new Set();
       txt.split(',').forEach(part => {
         const t = part.trim(); if (!t) return;
         if (t.includes('-')) {
           const [a, b] = t.split('-').map(Number);
-          for (let i = a; i <= b; i++) if (i >= 1 && i <= total) set.add(i);
+          if (!Number.isNaN(a) && !Number.isNaN(b)) {
+            const start = Math.min(a, b), end = Math.max(a, b);
+            for (let i = start; i <= end; i++) if (i >= 1 && i <= total) set.add(i);
+          }
         } else {
           const n = Number(t); if (n >= 1 && n <= total) set.add(n);
         }
       });
       return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function formatPagesToRange(pages) {
+      const sorted = Array.from(pages).sort((a, b) => a - b);
+      if (!sorted.length) return '';
+      const ranges = [];
+      let start = sorted[0], end = sorted[0];
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] === end + 1) {
+          end = sorted[i];
+        } else {
+          ranges.push(start === end ? `${start}` : `${start}-${end}`);
+          start = end = sorted[i];
+        }
+      }
+      ranges.push(start === end ? `${start}` : `${start}-${end}`);
+      return ranges.join(', ');
     }
 
     async function loadEditPdfPreview() {
@@ -1205,7 +1473,8 @@
       const textVal = document.getElementById('editPdfText').value.trim();
       if (textVal) {
         const font = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
-        const targetNums = parsePageList(document.getElementById('editPdfTextPages').value, out.getPageCount());
+        const rawPages = document.getElementById('editPdfTextPages').value;
+        const targetNums = rawPages.trim() ? parsePageList(rawPages, out.getPageCount()) : Array.from({ length: out.getPageCount() }, (_, i) => i + 1);
         const pos = document.getElementById('editPdfTextPos').value;
         targetNums.forEach(num => {
           const page = out.getPage(num - 1);
@@ -1246,97 +1515,335 @@
       renderResultBox('Edit PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${activePages.length} halaman` }], [], outName);
     }
 
-    async function compressPDF() {
-      const f = document.getElementById('compressInput').files[0]; if (!f || !isPdfFile(f)) return notifyError('Pilih file PDF valid.');
-      const mode = document.getElementById('compMode').value;
-      const targetKB = parseFloat(document.getElementById('compTargetKB').value) || 0;
-      const q = (parseInt(document.getElementById('compQuality').value, 10) || 78) / 100;
-      const scale = parseFloat(document.getElementById('compScale').value) || 1.5;
-      const origBytes = await f.arrayBuffer();
+    // === KOMPRES PDF ===
+    function selectCompLevel(level) {
+      compLevel = level;
+      document.querySelectorAll('#compLevelGroup .comp-level-card').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.level === level);
+      });
+    }
 
-      const srcDoc = await PDFLib.PDFDocument.load(origBytes);
-      srcDoc.setTitle(''); srcDoc.setAuthor(''); srcDoc.setSubject('');
-      const losslessBlob = new Blob([await srcDoc.save({ useObjectStreams: true })], { type: 'application/pdf' });
+    async function onCompressInputChange(fileList) {
+      const files = Array.from(fileList || []).filter(isPdfFile);
+      if (!files.length) return;
+      for (const f of files) {
+        try {
+          const bytes = new Uint8Array(await f.arrayBuffer());
+          const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+          const p = await pdf.getPage(1);
+          const vp = p.getViewport({ scale: 0.45 });
+          const c = document.createElement('canvas');
+          c.width = vp.width; c.height = vp.height;
+          await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          compressItems.push({
+            id: 'c_' + Math.random().toString(36).slice(2),
+            file: f,
+            bytes,
+            pages: pdf.numPages,
+            thumb: c.toDataURL('image/jpeg', 0.8)
+          });
+        } catch (err) {
+          showToast('Gagal membaca pratinjau PDF: ' + f.name);
+        }
+      }
+      renderCompressPreview();
+    }
 
-      let chosen = losslessBlob, notes = [];
-      if (mode === 'raster' || (mode === 'smart' && targetKB > 0 && losslessBlob.size > targetKB * 1024)) {
-        setProgress(50, 'Mengompres PDF ke target KB...');
-        chosen = await fitPdfToTargetKB(new Uint8Array(origBytes), targetKB > 0 ? targetKB : 500);
-        if (targetKB > 0 && chosen.size > targetKB * 1024) {
-          notes.push(`Hasil minimum (${formatFileSize(chosen.size)}) masih sedikit di atas target (${targetKB} KB).`);
-        }
-      } else if (mode === 'smart' && targetKB === 0 && q < 0.9) {
-        const pdf = await pdfjsLib.getDocument({ data: origBytes.slice(0) }).promise;
-        const doc = await PDFLib.PDFDocument.create();
-        for (let i = 1; i <= pdf.numPages; i++) {
-          setProgress(i / pdf.numPages * 80, `Render ${i}/${pdf.numPages}`);
-          const page = await pdf.getPage(i), vp = page.getViewport({ scale });
-          const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-          const jb = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-          const emb = await doc.embedJpg(await jb.arrayBuffer());
-          const p = doc.addPage([c.width, c.height]);
-          p.drawImage(emb, { x: 0, y: 0, width: c.width, height: c.height });
-          await yieldUI();
-        }
-        const rasterBlob = new Blob([await doc.save()], { type: 'application/pdf' });
-        chosen = losslessBlob.size <= rasterBlob.size ? losslessBlob : rasterBlob;
+    function removeCompressItem(id) {
+      compressItems = compressItems.filter(it => it.id !== id);
+      renderCompressPreview();
+    }
+
+    function renderCompressPreview() {
+      const empty = document.getElementById('compEmptyState');
+      const grid = document.getElementById('compPreviewGrid');
+      const addBtn = document.getElementById('compAddBtn');
+      const badge = document.getElementById('compCountBadge');
+
+      if (!compressItems.length) {
+        empty.classList.remove('hidden');
+        grid.classList.add('hidden');
+        addBtn.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
       }
 
-      if (chosen.size > f.size) notes.push(`Hasil (${formatFileSize(chosen.size)}) lebih besar dari asli (${formatFileSize(f.size)}).`);
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+      addBtn.classList.remove('hidden');
+      badge.textContent = compressItems.length;
+
+      grid.innerHTML = compressItems.map(it => `
+        <div class="group relative bg-white rounded-xl shadow-sm border border-slate-200/90 p-3 w-48 sm:w-52 text-center hover:shadow-md transition">
+          <button type="button" onclick="removeCompressItem('${it.id}')" title="Hapus file"
+            class="opacity-0 group-hover:opacity-100 absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs flex items-center justify-center shadow transition">×</button>
+          <div class="bg-slate-50 border border-slate-100 rounded-lg overflow-hidden mb-2.5 flex items-center justify-center h-56">
+            <img src="${it.thumb}" alt="${escapeHtml(it.file.name)}" class="max-h-full max-w-full object-contain shadow-sm" />
+          </div>
+          <div class="text-xs text-slate-700 font-medium truncate px-1" title="${escapeHtml(it.file.name)}">${escapeHtml(it.file.name)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function compressSinglePdfByLevel(origBytes, level, targetKB) {
+      const srcDoc = await PDFLib.PDFDocument.load(origBytes, { updateMetadata: false });
+      srcDoc.setTitle(''); srcDoc.setAuthor(''); srcDoc.setSubject('');
+      srcDoc.setKeywords([]); srcDoc.setProducer(''); srcDoc.setCreator('');
+
+      const losslessBytes = await srcDoc.save({ useObjectStreams: true });
+      const losslessBlob = new Blob([losslessBytes], { type: 'application/pdf' });
+
+      if (level === 'low') {
+        if (targetKB > 0 && losslessBlob.size > targetKB * 1024) {
+          return { blob: losslessBlob, method: 'lossless_over_target' };
+        }
+        return { blob: losslessBlob, method: 'lossless' };
+      }
+
+      if (level === 'recommended') {
+        if (!targetKB || losslessBlob.size <= targetKB * 1024) {
+          return { blob: losslessBlob, method: 'lossless' };
+        }
+        const fitted = await fitPdfToTargetKB(new Uint8Array(origBytes), targetKB);
+        return {
+          blob: fitted.size < losslessBlob.size ? fitted : losslessBlob,
+          method: fitted.size < losslessBlob.size ? 'raster_target' : 'lossless'
+        };
+      }
+
+      if (targetKB > 0 && losslessBlob.size <= targetKB * 1024) {
+        return { blob: losslessBlob, method: 'lossless' };
+      }
+      const targetForExtreme = targetKB > 0 ? targetKB : Math.max(150, Math.round((origBytes.byteLength / 1024) * 0.45));
+      const rasterBlob = await fitPdfToTargetKB(new Uint8Array(origBytes), targetForExtreme);
+      if (rasterBlob.size < losslessBlob.size) {
+        return { blob: rasterBlob, method: 'raster_extreme' };
+      }
+      return { blob: losslessBlob, method: 'lossless' };
+    }
+
+    async function compressPDF() {
+      if (!compressItems.length) return notifyError('Pilih minimal 1 file PDF terlebih dahulu.');
+      const targetKB = parseFloat(document.getElementById('compTargetKB').value) || 0;
+      const customBase = document.getElementById('compCustomName').value.trim();
+      const results = [], notes = [];
+
+      for (let idx = 0; idx < compressItems.length; idx++) {
+        const item = compressItems[idx];
+        const f = item.file;
+        setProgress((idx / compressItems.length) * 90, `Mengompres ${f.name}...`);
+
+        const { blob: chosen, method } = await compressSinglePdfByLevel(item.bytes, compLevel, targetKB);
+
+        if (method === 'lossless') {
+          notes.push(`${f.name}: dikompres lossless (teks & vektor tetap tajam seperti asli).`);
+        } else if (method === 'lossless_over_target') {
+          notes.push(`${f.name}: dipertahankan lossless agar tidak pecah; ukuran (${formatFileSize(chosen.size)}) masih di atas target ${targetKB} KB.`);
+        } else if (targetKB > 0 && chosen.size > targetKB * 1024) {
+          notes.push(`${f.name}: hasil minimum (${formatFileSize(chosen.size)}) masih di atas target (${targetKB} KB).`);
+        }
+        if (chosen.size > f.size) {
+          notes.push(`${f.name}: hasil (${formatFileSize(chosen.size)}) lebih besar dari asli (${formatFileSize(f.size)}).`);
+        }
+
+        const outName = customBase
+          ? (compressItems.length > 1 ? `${sanitizeBaseName(customBase)}_${idx + 1}.pdf` : `${sanitizeBaseName(customBase)}.pdf`)
+          : sanitizeBaseName(f.name) + '_kompres.pdf';
+
+        const sync = await trySyncToDrive(chosen, outName, 'compress_pdf', {
+          targetKB: targetKB || '',
+          originalSizeKB: (f.size / 1024).toFixed(1)
+        });
+        results.push({
+          fileName: sync.fileName,
+          blob: chosen,
+          driveUrl: sync.driveUrl,
+          sizeKB: (chosen.size / 1024).toFixed(1),
+          meta: `Asli ${formatFileSize(f.size)} → ${formatFileSize(chosen.size)}`
+        });
+      }
+
       hideProgress();
-      const outName = getSafeName('compCustomName', f.name + '_kompres', '.pdf');
-      const sync = await trySyncToDrive(chosen, outName, 'compress_pdf', {
-        targetKB: targetKB || '',
-        originalSizeKB: (f.size / 1024).toFixed(1)
+      renderResultBox('Kompres PDF selesai:', results, notes, customBase || 'hasil_kompres');
+    }
+
+    // === PEMISAH PDF (Tampilan 2 Kolom seperti gambar) ===
+    function setSplitTabMode(mode) {
+      splitTabMode = mode;
+      document.querySelectorAll('.split-mode-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
       });
-      renderResultBox('Kompres PDF selesai:', [{ fileName: sync.fileName, blob: chosen, driveUrl: sync.driveUrl, sizeKB: (chosen.size / 1024).toFixed(1), syncStatus: sync.syncStatus }], notes, outName);
+      document.getElementById('splitModePagesWrap').classList.toggle('hidden', mode !== 'pages');
+      document.getElementById('splitModeRangeWrap').classList.toggle('hidden', mode !== 'range');
+      document.getElementById('splitModeSizeWrap').classList.toggle('hidden', mode !== 'size');
+      if (mode === 'range') {
+        document.getElementById('splitRangeCustom').value = document.getElementById('splitRange').value;
+      }
+      updateSplitSummary();
+    }
+
+    function setSplitExtractMode(mode) {
+      splitExtractMode = mode;
+      document.getElementById('btnExtractAll').classList.toggle('active', mode === 'all');
+      document.getElementById('btnExtractSelect').classList.toggle('active', mode === 'select');
+
+      if (splitTotalPages > 0) {
+        if (mode === 'all') {
+          selectedPages = new Set(Array.from({ length: splitTotalPages }, (_, i) => i + 1));
+          document.getElementById('splitRange').value = `1-${splitTotalPages}`;
+        }
+        syncSelectionToCards();
+      }
+      updateSplitSummary();
+    }
+
+    function syncSelectionToCards() {
+      document.querySelectorAll('#splitPreviewGrid .split-page-card').forEach(el => {
+        const p = Number(el.dataset.page);
+        el.classList.toggle('selected', selectedPages.has(p));
+      });
+    }
+
+    function updateSplitSummary() {
+      const infoEl = document.getElementById('splitInfoText');
+      if (!infoEl) return;
+      const count = selectedPages.size;
+      const merge = document.getElementById('splitMergeCheckbox').checked;
+      if (!splitTotalPages) {
+        infoEl.textContent = 'Pilih file PDF terlebih dahulu untuk melihat dan memilih halaman yang akan diekstrak.';
+        return;
+      }
+      if (count === 0) {
+        infoEl.textContent = 'Belum ada halaman yang dipilih. Klik halaman di sebelah kiri atau ketik nomor halaman.';
+        return;
+      }
+      if (merge) {
+        infoEl.innerHTML = `<strong>${count}</strong> halaman terpilih akan digabungkan ke dalam <strong>1 file PDF</strong>.`;
+      } else {
+        infoEl.innerHTML = `Halaman yang dipilih akan dikonversi ke dalam file PDF terpisah. <strong>${count} PDF</strong> akan dibuat.`;
+      }
     }
 
     async function loadSplitPreview() {
-      const f = document.getElementById('splitInput').files[0]; if (!f || !isPdfFile(f)) return;
-      updateDropLabel('splitInput', 'splitDropLabel', 'Tarik & lepas file PDF ke sini');
+      const f = document.getElementById('splitInput').files[0];
+      if (!f || !isPdfFile(f)) return;
       splitPdfDoc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
       splitTotalPages = splitPdfDoc.numPages;
-      selectedPages = new Set(Array.from({ length: splitTotalPages }, (_, i) => i + 1));
-      document.getElementById('splitPageInfo').textContent = `${splitTotalPages} halaman`;
-      const g = document.getElementById('splitPreviewGrid'); g.innerHTML = '';
+
+      document.getElementById('splitEmptyState').classList.add('hidden');
+      document.getElementById('splitPreviewGrid').classList.remove('hidden');
+      document.getElementById('splitChangeBtn').classList.remove('hidden');
+
+      selectedPages = splitExtractMode === 'all'
+        ? new Set(Array.from({ length: splitTotalPages }, (_, i) => i + 1))
+        : new Set([1]);
+      document.getElementById('splitRange').value = formatPagesToRange(selectedPages);
+
+      const g = document.getElementById('splitPreviewGrid');
+      g.innerHTML = '';
       for (let i = 1; i <= splitTotalPages; i++) {
-        const p = await splitPdfDoc.getPage(i), vp = p.getViewport({ scale: 0.35 });
+        const p = await splitPdfDoc.getPage(i), vp = p.getViewport({ scale: 0.32 });
         const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
         await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+
         const card = document.createElement('div');
-        card.className = 'page-card selected border rounded-lg p-1.5 bg-white cursor-pointer text-center';
+        card.className = `split-page-card ${selectedPages.has(i) ? 'selected' : ''}`;
         card.dataset.page = i;
-        card.onclick = () => { selectedPages.has(i) ? selectedPages.delete(i) : selectedPages.add(i); card.classList.toggle('selected', selectedPages.has(i)); };
-        card.append(c); g.appendChild(card);
+
+        const check = document.createElement('div');
+        check.className = 'page-check';
+        check.textContent = '✓';
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'bg-slate-50 border border-slate-100 rounded overflow-hidden flex items-center justify-center h-36 sm:h-40';
+        c.className = 'max-h-full max-w-full object-contain';
+        imgWrap.appendChild(c);
+
+        const num = document.createElement('div');
+        num.className = 'text-center text-xs font-medium text-slate-600 mt-1.5';
+        num.textContent = i;
+
+        card.appendChild(check);
+        card.appendChild(imgWrap);
+        card.appendChild(num);
+
+        card.onclick = () => {
+          if (selectedPages.has(i)) selectedPages.delete(i);
+          else selectedPages.add(i);
+          card.classList.toggle('selected', selectedPages.has(i));
+          if (selectedPages.size === splitTotalPages) setSplitExtractMode('all');
+          else {
+            splitExtractMode = 'select';
+            document.getElementById('btnExtractAll').classList.remove('active');
+            document.getElementById('btnExtractSelect').classList.add('active');
+          }
+          document.getElementById('splitRange').value = formatPagesToRange(selectedPages);
+          document.getElementById('splitRangeCustom').value = document.getElementById('splitRange').value;
+          updateSplitSummary();
+        };
+
+        g.appendChild(card);
       }
+      updateSplitSummary();
     }
+
     function syncRangeToSelection() {
       if (!splitTotalPages) return;
-      const set = new Set(parsePageList(document.getElementById('splitRange').value, splitTotalPages));
-      if (set.size) { selectedPages = set; document.querySelectorAll('.page-card').forEach(el => el.classList.toggle('selected', set.has(Number(el.dataset.page)))); }
+      const raw = document.getElementById('splitRange').value;
+      const set = new Set(parsePageList(raw, splitTotalPages));
+      selectedPages = set;
+      syncSelectionToCards();
+      updateSplitSummary();
     }
+
     async function splitPDF() {
-      const f = document.getElementById('splitInput').files[0]; if (!f) return notifyError('Pilih PDF.');
+      const f = document.getElementById('splitInput').files[0];
+      if (!f) return notifyError('Pilih PDF terlebih dahulu.');
       const src = await PDFLib.PDFDocument.load(await f.arrayBuffer());
-      const idxs = Array.from(selectedPages).sort((a, b) => a - b).map(x => x - 1);
-      if (!idxs.length) return notifyError('Pilih minimal 1 halaman.');
-      const doc = await PDFLib.PDFDocument.create();
-      (await doc.copyPages(src, idxs)).forEach(p => doc.addPage(p));
-      let blob = new Blob([await doc.save()], { type: 'application/pdf' });
+      const pages = Array.from(selectedPages).sort((a, b) => a - b);
+      if (!pages.length) return notifyError('Pilih minimal 1 halaman.');
+
+      const merge = document.getElementById('splitMergeCheckbox').checked;
       const targetKB = parseFloat(document.getElementById('splitTargetKB').value) || 0;
-      if (targetKB > 0 && blob.size > targetKB * 1024) {
-        setProgress(70, `Menyesuaikan ke target ≤ ${targetKB} KB...`);
-        blob = await fitPdfToTargetKB(new Uint8Array(await blob.arrayBuffer()), targetKB);
+      const baseName = sanitizeBaseName(document.getElementById('splitCustomName').value, f.name + '_split');
+
+      if (merge || pages.length === 1) {
+        const doc = await PDFLib.PDFDocument.create();
+        (await doc.copyPages(src, pages.map(x => x - 1))).forEach(p => doc.addPage(p));
+        let blob = new Blob([await doc.save()], { type: 'application/pdf' });
+        if (targetKB > 0 && blob.size > targetKB * 1024) {
+          setProgress(70, `Menyesuaikan ke target ≤ ${targetKB} KB...`);
+          blob = await fitPdfToTargetKB(new Uint8Array(await blob.arrayBuffer()), targetKB);
+          hideProgress();
+        }
+        const outName = baseName + '.pdf';
+        const sync = await trySyncToDrive(blob, outName, 'split_pdf', {
+          targetKB: targetKB || '',
+          originalSizeKB: (f.size / 1024).toFixed(1)
+        });
+        renderResultBox('Pemisahan PDF selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `${pages.length} halaman` }], [], baseName);
+      } else {
+        const results = [];
+        for (let idx = 0; idx < pages.length; idx++) {
+          const pNum = pages[idx];
+          setProgress(((idx + 1) / pages.length) * 90, `Mengekstrak halaman ${pNum}...`);
+          const doc = await PDFLib.PDFDocument.create();
+          (await doc.copyPages(src, [pNum - 1])).forEach(p => doc.addPage(p));
+          let blob = new Blob([await doc.save()], { type: 'application/pdf' });
+          if (targetKB > 0 && blob.size > targetKB * 1024) {
+            blob = await fitPdfToTargetKB(new Uint8Array(await blob.arrayBuffer()), targetKB);
+          }
+          const outName = `${baseName}_hal_${pNum}.pdf`;
+          const sync = await trySyncToDrive(blob, outName, 'split_pdf', {
+            targetKB: targetKB || '',
+            originalSizeKB: (f.size / 1024).toFixed(1)
+          });
+          results.push({ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1), meta: `Halaman ${pNum}` });
+          await yieldUI();
+        }
         hideProgress();
+        renderResultBox('Pemisahan PDF selesai:', results, [], baseName);
       }
-      const outName = getSafeName('splitCustomName', f.name + '_split', '.pdf');
-      const sync = await trySyncToDrive(blob, outName, 'split_pdf', {
-        targetKB: targetKB || '',
-        originalSizeKB: (f.size / 1024).toFixed(1)
-      });
-      renderResultBox('Split selesai:', [{ fileName: sync.fileName, blob, driveUrl: sync.driveUrl, sizeKB: (blob.size / 1024).toFixed(1) }], [], outName);
     }
 
     async function addMergeFiles(list) {
@@ -1399,6 +1906,7 @@
     loadAutoDownloadPref();
     onDocModeChange();
     initDropzones();
+    updateSplitSummary();
   </script>
 </body>
 </html>
